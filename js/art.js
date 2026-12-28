@@ -1,164 +1,163 @@
-import { loadJSON, renderLinks, showError } from './content.js';
-
-const gallery = document.getElementById('gallery');
-const viewer = document.getElementById('imageViewer');
-const preview = document.getElementById('viewerImage');
-let previousFocus;
-
-function closeViewer() {
-    viewer.classList.remove('active');
-    preview.removeAttribute('src');
-    document.body.style.overflow = '';
-    previousFocus?.focus();
-}
-
-function openViewer(image) {
-    previousFocus = image;
-    preview.src = image.dataset.preview || image.src;
-    preview.alt = image.alt;
-    viewer.classList.add('active');
-    document.body.style.overflow = 'hidden';
-    viewer.focus();
-}
-
-viewer.addEventListener('click', event => {
-    if (event.target === viewer || (event.target === preview && window.matchMedia('(pointer: coarse)').matches)) closeViewer();
-});
-viewer.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeViewer();
-    if (event.key === 'Tab') { event.preventDefault(); viewer.focus(); }
-});
-
-async function renderGallery() {
+(async () => {
+  const get = id => document.getElementById(id)
+  const viewer = get('viewer'), media = get('media'), download = get('download')
+  const gallery = get('gallery'), gravity = get('gravity')
+  let current, playground, kind="all", gesture, zoomed=false, galleryY=0
+  let files = window.localArt?.['./gallery.json'] || []
+  if(location.protocol !== 'file:'){
     try {
-        const files = await loadJSON('./gallery.json');
-        const fragment = document.createDocumentFragment();
-        let imageIndex = 0;
-        for (const file of files) {
-            const item = document.createElement('div');
-            item.className = 'item';
-            if (file.type === 'image') {
-                const image = document.createElement('img');
-                image.src = file.thumbnail || file.web;
-                image.dataset.preview = file.web;
-                if (file.width && file.height) {
-                    image.width = file.width;
-                    image.height = file.height;
-                }
-                image.alt = file.title || file.name;
-                image.loading = imageIndex < 2 ? 'eager' : 'lazy';
-                if (imageIndex === 0) image.fetchPriority = 'high';
-                imageIndex++;
-                image.decoding = 'async';
-                image.tabIndex = 0;
-                image.setAttribute('aria-label', `${image.alt}. Open to enlarge.`);
-                image.addEventListener('error', () => {
-                    if (image.getAttribute('src') !== file.web) image.src = file.web;
-                    else image.removeAttribute('src');
-                });
-                image.addEventListener('dblclick', () => openViewer(image));
-                image.addEventListener('click', () => {
-                    if (window.matchMedia('(pointer: coarse)').matches) openViewer(image);
-                });
-                image.addEventListener('keydown', event => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault(); openViewer(image);
-                    }
-                });
-                const download = document.createElement('a');
-                download.href = file.highRes;
-                download.download = file.name;
-                download.className = 'download-btn';
-                download.textContent = 'Download High-Res';
-                item.append(image, download);
-            } else if (file.type === 'video') {
-                const video = document.createElement('video');
-                video.controls = true;
-                video.preload = 'none';
-                video.playsInline = true;
-                video.hidden = true;
-                video.setAttribute('aria-label', file.title || file.name);
-                if (file.poster) video.poster = file.poster;
-                const container = document.createElement('div');
-                container.className = 'video-preview';
-                const play = document.createElement('button');
-                play.type = 'button';
-                play.className = 'video-play';
-                play.setAttribute('aria-label', `Play ${file.title || file.name}`);
-                if (file.poster) {
-                    const poster = document.createElement('img');
-                    poster.src = file.poster;
-                    poster.alt = '';
-                    poster.loading = 'lazy';
-                    poster.decoding = 'async';
-                    if (file.width && file.height) {
-                        poster.width = video.width = file.width;
-                        poster.height = video.height = file.height;
-                    }
-                    play.append(poster);
-                }
-                const label = document.createElement('span');
-                label.textContent = `▶ Play ${file.title || file.name}`;
-                play.append(label);
-                // Warm the nearby player's metadata before a click, without starting playback.
-                const warmup = new IntersectionObserver(entries => {
-                    if (!entries.some(entry => entry.isIntersecting)) return;
-                    video.preload = 'metadata';
-                    video.src = file.web;
-                    video.load();
-                    warmup.disconnect();
-                }, { rootMargin: '100px' });
-                warmup.observe(container);
-                const status = document.createElement('p');
-                status.className = 'video-status';
-                status.setAttribute('role', 'status');
-                play.addEventListener('click', () => {
-                    warmup.disconnect();
-                    gallery.querySelectorAll('video').forEach(other => {
-                        if (other !== video) other.pause();
-                    });
-                    video.hidden = false;
-                    play.hidden = true;
-                    status.textContent = 'Loading video…';
-                    if (!video.getAttribute('src')) video.src = file.web;
-                    video.play().catch(error => {
-                        if (error.name !== 'AbortError') status.textContent = 'Use the video’s play button to start.';
-                    });
-                });
-                video.addEventListener('playing', () => { status.textContent = ''; });
-                video.addEventListener('waiting', () => { status.textContent = 'Loading video…'; });
-                video.addEventListener('error', () => {
-                    status.textContent = 'This video couldn’t load. Try again or use Download Video.';
-                    video.hidden = true;
-                    play.hidden = false;
-                    video.removeAttribute('src');
-                    video.load();
-                });
-                const download = document.createElement('a');
-                download.href = file.highRes;
-                download.download = file.name;
-                download.className = 'download-btn';
-                download.textContent = 'Download Video';
-                video.append('Your browser cannot play this video. Use Download Video below.');
-                container.append(video, play);
-                item.append(container, status, download);
-            } else continue;
-            fragment.append(item);
-        }
-        gallery.replaceChildren(fragment);
-    } catch (error) {
-        showError(gallery, 'Artwork could not load. Please refresh.');
-        console.error(error);
+      const response = await fetch('gallery.json',{cache:'no-cache'})
+      if(response.ok) files = await response.json()
+    } catch { /* Offline fallback */ }
+  }
+  const sites=(window.artWebsites||[]).filter(site=>site.title && /^https?:\/\//i.test(site.url))
+    .map(site=>({...site,type:'website'}))
+  const title = file => file.title || file.name.replace(/\.[^.]+$/,'').replace(/_?(\d+)$/,' $1')
+  function mode(orbit){
+    if(orbit&&!gallery.hidden)galleryY=window.scrollY
+    gallery.hidden=orbit
+    gravity.hidden=!orbit
+    if(orbit){
+      playground ||= createPlayground([...files,...sites],preview)
+      playground.show()
+    }else{
+      window.scrollTo(0,galleryY)
     }
-}
-
-async function renderProjects() {
-    const container = document.getElementById('project-links');
-    try { renderLinks(container, await loadJSON('./projects.json')); }
-    catch (error) {
-        showError(container, 'Projects could not load. Please refresh.');
-        console.error(error);
+  }
+  get('gallery-mode').onclick=()=>{mode(false);get('orbit-mode').focus({preventScroll:true})}
+  get('orbit-mode').onclick=()=>{mode(true);get('gallery-mode').focus()}
+  function preview(file){
+    if(file.type==='website'){
+      window.open(file.url,'_blank','noopener,noreferrer')
+      return
     }
-}
-
-await Promise.all([renderGallery(), renderProjects()]);
+    current=files.indexOf(file)
+    setZoom(false)
+    const video=file.type==='video'
+    const el=document.createElement(video?'video':'img')
+    get('zoom').hidden=video
+    if(video){
+      el.controls=true
+      el.playsInline=true
+      if(file.poster)el.poster=file.poster
+    }else{
+      el.alt=title(file)
+      el.draggable=false
+      if(file.width&&file.height)el.style.aspectRatio=file.width+'/'+file.height
+      el.onerror=()=>{
+        if(el.getAttribute('src')!==file.web){
+          el.src=file.web
+        }else el.alt=title(file)+' · Preview unavailable'
+      }
+    }
+    el.src=file.web
+    download.href=file.highRes||file.web
+    download.download=file.name
+    get('art-title').textContent=title(file)
+    media.querySelector('video')?.pause()
+    media.replaceChildren(el)
+    if(!viewer.open)viewer.showModal()
+    if(video)el.play().catch(()=>{})
+  }
+  function setZoom(value){
+    zoomed=value
+    media.classList.toggle('zoomed',zoomed)
+    get('zoom').textContent=zoomed?'Fit':'Zoom +'
+    get('zoom').setAttribute('aria-pressed',String(zoomed))
+    if(zoomed){
+      const image=media.querySelector('img')
+      if(!image)return
+      const file=files[current]
+      const width=media.clientWidth,height=media.clientHeight
+      const ratio=file.width/file.height||image.naturalWidth/image.naturalHeight||1
+      image.style.width=2*Math.min(width,height*ratio)+'px'
+      image.src=file.highRes||file.web
+      media.scrollLeft=(media.scrollWidth-media.clientWidth)/2
+      media.scrollTop=(media.scrollHeight-media.clientHeight)/2
+    }else media.querySelector('img')?.style.removeProperty('width')
+  }
+  get('zoom').onclick=()=>setZoom(!zoomed)
+  viewer.onclick=e=>{
+    if(e.target===viewer || e.target.closest('#close'))viewer.close()
+  }
+  viewer.onclose=()=>{
+    media.querySelector('video')?.pause()
+    media.replaceChildren()
+    gesture=null
+  }
+  function step(direction){
+    const subset=files.filter(f=>kind==='all'||f.type===kind)
+    if(!gallery.hidden&&subset.length){
+      preview(subset[(subset.indexOf(files[current])+direction+subset.length)%subset.length])
+    }else preview(files[(current+direction+files.length)%files.length])
+  }
+  media.onpointerdown=e=>{
+    if(!e.target.matches('img')||!e.isPrimary||e.button!==0)return
+    e.preventDefault()
+    media.setPointerCapture(e.pointerId)
+    gesture={x:e.clientX,y:e.clientY,left:media.scrollLeft,top:media.scrollTop}
+  }
+  media.onpointermove=e=>{
+    if(!gesture||!media.hasPointerCapture(e.pointerId)||!zoomed)return
+    media.scrollLeft=gesture.left+gesture.x-e.clientX
+    media.scrollTop=gesture.top+gesture.y-e.clientY
+  }
+  media.onpointerup=e=>{
+    if(!gesture||!e.isPrimary)return
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
+    gesture=null
+    if(Math.hypot(dx,dy)<7){
+      if(zoomed)setZoom(false)
+      else viewer.close()
+    }else if(!zoomed&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1)
+  }
+  media.onpointercancel=media.onlostpointercapture=()=>{gesture=null}
+  for(const button of get('filters').children)button.onclick=()=>{
+    kind=button.dataset.kind
+    for(const option of get('filters').children)option.setAttribute('aria-pressed',String(option===button))
+    for(const tile of get('grid').children)tile.hidden=kind!=='all'&&tile.dataset.kind!==kind
+    get('grid').hidden=kind==='website'
+    gallery.querySelector('h2').hidden=kind!=='all'
+    gallery.querySelector('.web-links').hidden=!['website','all'].includes(kind)
+  }
+  get('previous').onclick=()=>step(-1)
+  get('following').onclick=()=>step(1)
+  viewer.onkeydown=e=>{
+    if(e.target.matches('video'))return
+    if(e.key==='ArrowLeft')step(-1)
+    if(e.key==='ArrowRight')step(1)
+  }
+  get('add-orbit').onclick=()=>{
+    viewer.close()
+    mode(true)
+    playground.add(current)
+    get('gallery-mode').focus({preventScroll:true})
+    window.scrollTo({top:0,behavior:'instant'})
+  }
+  for(const [i,file] of files.entries()){
+    const tile=document.createElement('button')
+    tile.dataset.kind=file.type
+    const aspect=file.width/file.height||1.6
+    tile.style.setProperty('--aspect',aspect)
+    const image=new Image()
+    image.alt=''
+    if(i>2)image.loading='lazy'
+    image.src=file.poster||file.thumbnail||file.web
+    const caption=document.createElement('span')
+    caption.textContent=title(file)
+    const label=document.createElement('small')
+    label.textContent=file.type==='video'?'▷ Film':file.width+' × '+file.height
+    tile.append(image,caption,label)
+    tile.onclick=()=>preview(file)
+    get('grid').append(tile)
+  }
+  for(const site of sites){
+    const link=document.createElement('a')
+    link.href=site.url
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    link.textContent=site.title+' ↗'
+    document.querySelector('.web-links').append(link)
+  }
+  mode(true)
+})()

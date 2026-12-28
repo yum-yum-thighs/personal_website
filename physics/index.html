@@ -1,30 +1,84 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Physics</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="../signature.svg?v=t">
+  <link rel="preload" href="../fonts/cmunrm.woff2" as="font" type="font/woff2" crossorigin>
+  <title>Physics · Tahesin</title>
+  <link rel="stylesheet" href="style.css?v=ink-5">
+  <script defer src="../js/symbols.js?v=ink-3"></script>
+  <script defer src="../js/resources.js?v=ink-4"></script>
 </head>
-
 <body>
-
-    <a class="back" href="../index.html">← back</a>
-
-    <main class="physics">
-        <section class="window">
-            <h1 class="window-title">Other</h1>
-            <div id="other-links"></div>
-        </section>
-
-        <section class="window">
-            <h1 class="window-title">Mine</h1>
-            <p class="link">under-construction</p>
-            <div id="mine-links"></div>
-        </section>
-    </main>
-
-    <script type="module" src="../js/resources.js"></script>
+  <a class="back" href="../index.html">← back</a>
+  <button id="reset" type="button" hidden>Reset</button>
+  <main>
+    <section id="other">
+      <h1>Interesting Physics Websites</h1>
+    </section>
+    <section id="mine">
+      <h1>My Projects</h1>
+    </section>
+  </main>
+  <template id="range">
+    <div class="stage">
+      <canvas aria-hidden="true"></canvas>
+      <div class="output"></div>
+      <div class="caption" hidden><strong></strong><span></span></div>
+    </div>
+    <div class="controls">
+      <label>Angle <input type="range" min="18" max="80" value="49"><output></output></label>
+      <label>Speed <input type="range" min="23" max="48" value="41"><output></output></label>
+      <div class="select">
+        <button class="prev" aria-label="Previous item">←</button>
+        <a class="nextTitle"></a>
+        <button class="next" aria-label="Next item">→</button>
+      </div>
+      <div class="magazine"><button class="fire">Fire</button><span class="count" role="status"></span></div>
+    </div>
+  </template>
+  <script id="offline" type="application/json">{
+  "other": [
+    {
+      "title": "Ray Optics Simulation",
+      "url": "https://phydemo.app/ray-optics/simulator/",
+      "symbol": "prism",
+      "description": "Build a scene with lenses and mirrors, then trace how light moves through it."
+    },
+    {
+      "title": "PhET Interactive Simulations",
+      "url": "https://phet.colorado.edu/",
+      "symbol": "PhET",
+      "description": "Explore forces, waves, circuits and more with interactive simulations from CU Boulder."
+    },
+    {
+      "title": "The Feynman Lectures",
+      "url": "https://www.feynmanlectures.caltech.edu/",
+      "symbol": "wave",
+      "description": "Read Richard Feynman's lectures on mechanics, electromagnetism and quantum physics."
+    },
+    {
+      "title": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/",
+      "symbol": "MIT",
+      "description": "Find free MIT course notes, lectures and problem sets for studying physics."
+    },
+    {
+      "title": "arXiv",
+      "url": "https://arxiv.org/",
+      "symbol": "arXiv",
+      "description": "Browse physics preprints, from quantum mechanics to cosmology."
+    }
+  ],
+  "mine": [
+    {
+      "title": "Orbit Lab",
+      "url": "https://github.com/yum-yum-thighs/orbit-lab",
+      "symbol": "orbit",
+      "description": "Explore two-body motion and compare orbital energy, eccentricity and effective potential as you change the launch speed or force law."
+    }
+  ]
+}</script>
 </body>
 </html>

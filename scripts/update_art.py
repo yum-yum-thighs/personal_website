@@ -94,6 +94,8 @@ def update_art():
                               type='video', web=video_url(playback), highRes=video_url(playback), **video_details(playback)))
     files.sort(key=lambda file: file['name'].casefold())
     (ART / 'gallery.json').write_text(json.dumps(files, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    local = {'./gallery.json': files}
+    (ART / 'local-data.js').write_text('window.localArt=' + json.dumps(local) + ';\n', encoding='utf-8')
     print(f'Gallery updated: {len(files)} artworks.')
     if Image is None:
         print('Pillow is optional. Existing previews or original images will be used.')

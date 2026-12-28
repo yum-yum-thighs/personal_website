@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="icon" type="image/svg+xml" href="../signature.svg?v=t">
+    <link rel="preload" href="../fonts/cmunrm.woff2" as="font" type="font/woff2" crossorigin>
+    <title>About · Tahesin</title>
+
+    <link rel="stylesheet" href="responsive.css?v=ink-4">
+</head>
+
+<body>
+
+    <a class="back" href="index.html">← Diary</a>
+
+    <article>
+
+        <div class="number">0<svg viewBox="0 0 70 46" aria-hidden="true"><ellipse cx="35" cy="23" rx="27" ry="9" transform="rotate(-24 35 23)"/><ellipse cx="35" cy="23" rx="27" ry="9" transform="rotate(38 35 23)"/><circle class="fill" cx="35" cy="23" r="3.6"/><circle class="fill" cx="58" cy="12" r="2.5"/></svg></div>
+
+        <h1>About</h1>
+
+        <div class="date"><span aria-label="Undated">∞</span></div>
+
+        <div class="content">
+            <p>To me, there’s nothing nobler than the pursuit of truth. Physics lets me stand on the shoulders of giants and look beyond what we already know in search of a deeper understanding of the world.</p>
+            <p>I have a bachelor’s degree in physics, and I’m teaching myself computational physics. I also indulge in creative hobbies like making games, building interactive websites, and creating digital art, as they strengthen my imagination.</p>
+            <p>I’m the founder of <a class="profile" href="https://classicallyallowed.netlify.app/">Classically Allowed</a>, an independent studio where we make games and visual art.</p>
+            <p>If you’re a recruiter and something here caught your eye, I’d love the chance to interview. I’m looking for work where I can put what I’ve learned from both science and art to good use and learn from the people I work with.</p>
+            <p>If you just happened to stumble across my little corner of the internet, feel free to say hi. I’ve been trying to meet more people, and I’m always happy to talk about physics, games, anime, politics, or whatever’s been on your mind lately.</p>
+            <p><a class="profile" href="mailto:worktahesin02@gmail.com">worktahesin02@gmail.com</a></p>
+        </div>
+
+        <nav aria-label="More entries">
+            <a href="index.html">← Diary</a>
+            <a href="1.html">My First Post →</a>
+        </nav>
+    </article>
+    <script>
+        if(new URLSearchParams(location.search).get('from')==='home'){
+            const back=document.querySelector('.back')
+            back.href='../index.html'
+            back.textContent='← back'
+        }
+    </script>
+</body>
+</html>

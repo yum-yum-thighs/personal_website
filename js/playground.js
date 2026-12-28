@@ -1,0 +1,345 @@
+function createPlayground(files,preview){
+  const get=id=>document.getElementById(id)
+  const space=get('space'),pool=get('pool'),objects=get('objects')
+  const canvas=space.querySelector('canvas'),ctx=canvas.getContext('2d')
+  const pause=get('pause')
+  const bodies=[],items=[]
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let width,height,scale,G,drag,selected,paused=reduced.matches
+  let dirty=true,step=0
+  function select(b){
+    selected=b
+    for(const item of items){
+      item.tile.classList.toggle('selected',b===item)
+      item.el.classList.toggle('selected',b===item)
+    }
+  }
+  function mass(b,m){
+    b.m=m
+    b.r=Math.max(22,Math.min(77,scale*(.052+.008*Math.sqrt(m))))
+    b.el.style.setProperty('--tile',2*b.r+'px')
+    for(const el of [b.tile,b.el]){
+      el.querySelector('span').textContent=m+' m'
+      el.title=b.title+' · Mass '+m
+    }
+    dirty=true
+  }
+  function resize(){
+    const w=space.clientWidth,h=space.clientHeight,d=Math.min(devicePixelRatio,2)
+    if(!w||!h||w===width&&h===height)return
+    scale=Math.min(w,h)
+    G=scale**3*.00032
+    canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)
+    for(const b of items){
+      mass(b,b.m)
+      if(width){
+        // Scale about the centre so turning the device preserves orbital shape.
+        const ratio=scale/Math.min(width,height)
+        const mapX=x=>w/2+(x-width/2)*ratio
+        const mapY=y=>(h-16)/2+(y-(height-16)/2)*ratio
+        b.x=clamp(mapX(b.x),b.r,w-b.r)
+        b.y=clamp(mapY(b.y),b.r,h-b.r-16)
+        b.vx*=ratio;b.vy*=ratio
+        for(const p of b.trail){p[0]=mapX(p[0]);p[1]=mapY(p[1])}
+      }
+    }
+    width=w;height=h;dirty=true
+  }
+  function remove(b){
+    if(bodies.includes(b))bodies.splice(bodies.indexOf(b),1)
+    b.el.remove();b.tile.classList.remove('active');b.trail=[]
+    if(selected===b)select(null)
+    dirty=true
+  }
+  // Preview and launch share one centre-of-mass calculation.
+  function launch(b,x,y){
+    const others=bodies.filter(o=>o!==b)
+    const total=others.reduce((s,o)=>s+o.m,0)
+    const avg=k=>others.reduce((s,o)=>s+o[k]*o.m,0)/total
+    const cx=avg('x'),cy=avg('y'),dx=x-cx,dy=y-cy
+    const omega=Math.sqrt(G*(total+b.m)/(dx*dx+dy*dy+(scale*.02)**2)**1.5)
+    const share=b.m/(total+b.m)
+    return {cx:cx+dx*share,cy:cy+dy*share,
+      vx:-dy*omega*(1-share),vy:dx*omega*(1-share),
+      shiftX:avg('vx')-dy*omega*share,shiftY:avg('vy')+dx*omega*share}
+  }
+  function place(b,x,y,vx=0,vy=0){
+    remove(b)
+    b.x=clamp(x,b.r,width-b.r);b.y=clamp(y,b.r,height-b.r-16)
+    b.vx=vx;b.vy=vy
+    if(bodies.length){
+      const orbit=launch(b,b.x,b.y)
+      for(const o of bodies){o.vx-=orbit.shiftX;o.vy-=orbit.shiftY}
+      b.vx=orbit.vx;b.vy=orbit.vy
+    }
+    bodies.push(b);objects.append(b.el);b.tile.classList.add('active');select(b)
+  }
+  function start(e,b,fromPool){
+    if(drag||e.button!==0)return
+    const rect=space.getBoundingClientRect()
+    const x=e.clientX-rect.left,y=e.clientY-rect.top
+    drag={b,id:e.pointerId,x,y,ox:b.x,oy:b.y,fromPool,active:bodies.includes(b),last:e.timeStamp,vx:0,vy:0}
+    e.currentTarget.setPointerCapture(e.pointerId)
+    select(b)
+  }
+  function move(e){
+    if(!drag||e.pointerId!==drag.id)return
+    const d=drag,b=d.b,rect=space.getBoundingClientRect()
+    const x=e.clientX-rect.left,y=e.clientY-rect.top
+    if(!d.moved && Math.hypot(x-d.x,y-d.y)<5)return
+    if(!d.moved){
+      if(d.fromPool&&e.pointerType==='touch'&&Math.abs(x-d.x)>Math.abs(y-d.y))return
+      d.moved=true
+      if(!d.active)objects.append(b.el)
+      b.el.classList.add('dragging')
+    }
+    const dt=Math.max(.01,(e.timeStamp-d.last)/1000)
+    const X=d.fromPool?x:d.ox+x-d.x,Y=d.fromPool?y:d.oy+y-d.y
+    d.vx=clamp((X-b.x)/dt,-scale,scale);d.vy=clamp((Y-b.y)/dt,-scale,scale)
+    d.last=e.timeStamp;b.x=X;b.y=Y;dirty=true
+  }
+  function finish(e){
+    if(!drag||drag.id!==e.pointerId)return
+    const d=drag,b=d.b
+    drag=null;b.el.classList.remove('dragging')
+    if(!d.moved)return
+    b.skip=true
+    if(e.type!=='pointerup' || b.y<0 || b.x<0 || b.x>width || (d.fromPool && b.y>height)){
+      b.x=d.ox;b.y=d.oy
+      if(!d.active)b.el.remove()
+    }else if(b.y>height)remove(b)
+    else{
+      const flick=e.timeStamp-d.last<80 && !paused
+      place(b,b.x,b.y,flick?d.vx:0,flick?d.vy:0)
+    }
+    dirty=true
+  }
+  for(const [i,file] of files.entries()){
+    const tile=document.createElement('button')
+    tile.className='piece'
+    const title=file.title||file.name
+    if(file.type==='website'){
+      const card=document.createElement('strong')
+      card.className='web-card'
+      card.textContent=title
+      tile.setAttribute('aria-label','Open '+title+' in a new tab')
+      tile.append(card)
+    }else{
+      const img=new Image()
+      img.src=file.thumbnail||file.poster||file.web;img.alt=title;img.draggable=false
+      tile.append(img)
+    }
+    tile.append(document.createElement('span'));pool.append(tile)
+    const el=tile.cloneNode(true)
+    const b={el,tile,title,m:10+(i*23)%87,x:0,y:0,vx:0,vy:0,trail:[],color:['#00ffff','#ff00ff'][i%2]}
+    items.push(b)
+    for(const target of [tile,el]){
+      target.onpointerdown=e=>{if(e.isPrimary){b.skip=false;start(e,b,target===tile)}}
+      target.onpointermove=move
+      target.onpointerup=target.onpointercancel=target.onlostpointercapture=finish
+      target.onclick=e=>{
+        if(e.detail && b.skip)return
+        select(b);preview(file)
+      }
+      target.onkeydown=e=>{
+        if(e.key==='Delete')remove(b)
+        if(e.key===' '){
+          e.preventDefault()
+          if(!bodies.includes(b))place(b,width/2+Math.cos(i)*scale*.27,height/2+Math.sin(i)*scale*.27)
+        }
+      }
+    }
+  }
+  // Fixed-step leapfrog integration with softened pairwise gravity.
+  function kick(dt){
+    for(let i=0;i<bodies.length;i++)for(let j=0;j<i;j++){
+      const a=bodies[i],b=bodies[j],x=b.x-a.x,y=b.y-a.y
+      const f=G*dt/(x*x+y*y+(scale*.02)**2)**1.5
+      a.vx+=x*f*b.m;a.vy+=y*f*b.m;b.vx-=x*f*a.m;b.vy-=y*f*a.m
+    }
+  }
+  function advance(dt){
+    kick(dt/2)
+    for(const b of bodies){b.x+=b.vx*dt;b.y+=b.vy*dt}
+    for(let i=0;i<bodies.length;i++){
+      const a=bodies[i]
+      for(let j=0;j<i;j++){
+        const b=bodies[j],dx=b.x-a.x,dy=b.y-a.y,r=Math.hypot(dx,dy)
+        const overlap=a.r+b.r-r
+        if(overlap<=0)continue
+        const nx=r?dx/r:1,ny=r?dy/r:0,u=a.m/(a.m+b.m),v=1-u
+        const impulse=1.94*Math.min(0,(b.vx-a.vx)*nx+(b.vy-a.vy)*ny)
+        a.x-=nx*overlap*v;a.y-=ny*overlap*v;b.x+=nx*overlap*u;b.y+=ny*overlap*u
+        a.vx+=nx*impulse*v;a.vy+=ny*impulse*v;b.vx-=nx*impulse*u;b.vy-=ny*impulse*u
+      }
+    }
+    for(const b of bodies){
+      const x=clamp(b.x,b.r,width-b.r),y=clamp(b.y,b.r,height-b.r-16)
+      if(x!==b.x)b.vx*=-.95
+      if(y!==b.y)b.vy*=-.95
+      b.x=x;b.y=y
+      if(step%5===0){b.trail.push([x,y]);if(b.trail.length>380)b.trail.shift()}
+    }
+    kick(dt/2);step++
+  }
+  // Contours of the softened gravitational potential. Sample in screen space
+  // and interpolate the crossing of each level along a cell's four edges.
+  let grid
+  function contours(){
+    const sources=drag?.moved&&!drag.active?[...bodies,drag.b]:bodies
+    if(!sources.length)return
+    const total=sources.reduce((sum,b)=>sum+b.m,0)
+    const pitch=Math.max(8,Math.ceil(Math.max(width,height)/102))
+    const cols=Math.ceil(width/pitch)+1,rows=Math.ceil(height/pitch)+1
+    if(grid?.length!==rows*cols)grid=new Float32Array(rows*cols)
+    const soft=(scale*.02)**2
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      let value=0
+      for(const body of sources){
+        const dx=i*pitch-body.x,dy=j*pitch-body.y
+        value+=body.m/Math.sqrt(dx*dx+dy*dy+soft)
+      }
+      grid[i+j*cols]=scale*value/total
+    }
+    ctx.save()
+    const tint=ctx.createLinearGradient(width*.14,0,width*.86,height)
+    tint.addColorStop(0,'#00ffff');tint.addColorStop(.48,'#56acff');tint.addColorStop(1,'#ff00ff')
+    ctx.strokeStyle=tint
+    for(let k=0;k<15;k++){
+      const level=.72*1.18**k
+      ctx.globalAlpha=(drag?.moved ? .40 : .24)*(k%3 ? .64 : 1)
+      ctx.lineWidth=k%3?.85:1.2
+      ctx.beginPath()
+      for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
+        const n=j*cols+i,a=grid[n],b=grid[n+1],c=grid[n+1+cols],d=grid[n+cols]
+        const A=a>=level,B=b>=level,C=c>=level,D=d>=level
+        if(A===B&&B===C&&C===D)continue
+        const x=i*pitch,y=j*pitch
+        let line=false
+        const edge=(px,py)=>{
+          if(line)ctx.lineTo(px,py)
+          else ctx.moveTo(px,py)
+          line=!line
+        }
+        if(A!==B)edge(x+pitch*(level-a)/(b-a),y)
+        if(B!==C)edge(x+pitch,y+pitch*(level-b)/(c-b))
+        if(C!==D)edge(x+pitch*(level-d)/(c-d),y+pitch)
+        if(D!==A)edge(x,y+pitch*(level-a)/(d-a))
+      }
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+  function draw(){
+    ctx.clearRect(0,0,width,height)
+    contours()
+    ctx.save()
+    ctx.lineCap='round'
+    for(const b of bodies){
+      if(drag?.moved&&drag.b===b)continue
+      ctx.strokeStyle=ctx.fillStyle=b.color
+      const points=b.trail
+      // Batch the fading trail in short strokes. Dots mark equal time intervals.
+      for(let j=1;j<points.length;j+=8){
+        const k=j/points.length
+        ctx.globalAlpha=.09+.84*k*k
+        ctx.lineWidth=.85+k
+        ctx.beginPath();ctx.moveTo(...points[j-1])
+        for(let n=j;n<Math.min(points.length,j+8);n++)ctx.lineTo(...points[n])
+        ctx.stroke()
+        if(j%32===1){
+          ctx.beginPath();ctx.arc(...points[j],1.9,0,2*Math.PI);ctx.fill()
+        }
+      }
+    }
+    if(drag?.moved && bodies.some(o=>o!==drag.b)){
+      const b=drag.b
+      if(b.y<height&&b.y>0){
+        const x=clamp(b.x,b.r,width-b.r),y=clamp(b.y,b.r,height-b.r-16)
+        const {cx,cy,vx,vy}=launch(b,x,y)
+        const r=Math.hypot(x-cx,y-cy)
+        ctx.lineWidth=1;ctx.strokeStyle='cyan';ctx.globalAlpha=.72
+        ctx.setLineDash([4,6])
+        ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke()
+        ctx.setLineDash([])
+        ctx.translate(cx,cy)
+        ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.moveTo(0,-6);ctx.lineTo(0,6);ctx.stroke()
+        ctx.rotate(Math.atan2(vy,vx)-Math.PI/2+1)
+        ctx.translate(r,0);ctx.fillStyle='magenta'
+        ctx.fill(new Path2D('M0 9L-5 -6L0 -3L5 -6Z'))
+      }
+    }
+    if(bodies.length>1&&!drag?.moved){
+      const m=bodies.reduce((sum,b)=>sum+b.m,0)
+      const avg=axis=>bodies.reduce((sum,b)=>sum+b.m*b[axis],0)/m
+      ctx.translate(avg('x'),avg('y'));ctx.strokeStyle='#00ffff';ctx.globalAlpha=.8
+      ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2)
+      ctx.moveTo(-10,0);ctx.lineTo(10,0);ctx.moveTo(0,-10);ctx.lineTo(0,10);ctx.stroke()
+    }
+    ctx.restore()
+    for(const b of items)if(b.el.isConnected)b.el.style.transform='translate('+ (b.x-b.r)+'px,'+(b.y-b.r)+'px)'
+    const clear=get('clear'),action=bodies.length?'Clear':'Reset ↻'
+    if(clear.textContent!==action)clear.textContent=action
+    dirty=false
+  }
+  function sync(){pause.textContent=paused?'Play':'Pause'}
+  reduced.onchange=()=>{if(reduced.matches){paused=true;sync()}}
+  pause.onclick=()=>{paused=!paused;sync()}
+  for(const [id,dir] of [['prev',-1],['next',1]])get(id).onclick=()=>{
+    const end=pool.scrollWidth-pool.clientWidth
+    const stride=items.length>1?items[1].tile.offsetLeft-items[0].tile.offsetLeft:0
+    if(!stride||end<=0)return
+    const page=Math.max(1,Math.floor(pool.clientWidth/stride))*stride
+    let left=pool.scrollLeft+dir*page
+    if(dir<0 && pool.scrollLeft<=1)left=end
+    if(dir>0 && pool.scrollLeft>=end-1)left=0
+    pool.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  }
+  resize();sync()
+  function restore(){
+    for(const b of [...bodies])remove(b)
+    if(items.length<2)return
+    const a=items.find(b=>b.title==='Planet.png')||items[0],b=items.find(b=>b.title==='Crystal2.png'&&b!==a)||items.find(b=>b!==a)
+    a.color='#ff00ff';b.color='#00ffff'
+    mass(a,72);mass(b,30)
+    const radius=Math.min(scale*.366,(height-16)/2-b.r-3,width/2-b.r-3)
+    place(a,width/2-radius*b.m/a.m,height/2-8);place(b,width/2+radius,height/2-8)
+    // Prefill a little less than one revolution for a continuous first frame.
+    const omega=Math.sqrt(G*(a.m+b.m)/((b.x-a.x)**2+(scale*.02)**2)**1.5)
+    for(let i=0;i<Math.min(1870,5.78*120/omega);i++)advance(1/120)
+    select(a)
+  }
+  restore()
+  get('clear').onclick=()=>{
+    if(!bodies.length)restore()
+    else for(const b of [...bodies])remove(b)
+  }
+  let last=performance.now(),elapsed=0,frameId
+  function frame(now){
+    frameId=0
+    if(get('gravity').hidden||get('viewer').open)return
+    if(!paused&&!drag&&bodies.length&&scrollY<innerHeight){
+      elapsed+=clamp((now-last)/1000,0,.05)
+      while(elapsed>=1/120){advance(1/120);elapsed-=1/120}
+      dirty=true
+    }
+    if(dirty)draw()
+    last=now;frameId=requestAnimationFrame(frame)
+  }
+  function resume(){
+    if(frameId)return
+    last=performance.now()
+    frameId=requestAnimationFrame(frame)
+  }
+  get('viewer').addEventListener('close',resume)
+  new ResizeObserver(resize).observe(space)
+  resume()
+  return {
+    show(){resize();resume()},
+    add(i){
+      place(items[i],width/2+Math.cos(i)*scale*.27,height/2+Math.sin(i)*scale*.27)
+      dirty=true
+    }
+  }
+}

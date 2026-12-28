@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Tahesin Raza’s résumé. Physics graduate, founder of Classically Allowed and game designer. Projects in simulation, scientific computing and interactive art.">
+  <title>Tahesin Raza — Résumé</title>
+  <link rel="icon" href="../signature.svg?v=t">
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/cmunrm.woff2" crossorigin>
+  <link rel="stylesheet" href="resume.css?v=5">
+  <script defer src="resume.js?v=5"></script>
+</head>
+<body>
+  <nav class="bar" aria-label="Résumé">
+    <a href="../index.html">← Back</a>
+    <a class="download" href="Tahesin-Raza-Resume.pdf" download><span>Download PDF</span>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3"/></svg>
+    </a>
+  </nav>
+  <main>
+    <div class="page first">
+      <header class="masthead">
+        <div class="identity">
+          <h1>Tahesin Raza</h1>
+          <p class="role">Computational physics, game design and 3D graphics</p>
+          <div class="contact">
+            <a href="mailto:worktahesin02@gmail.com">worktahesin02@gmail.com</a>
+            <a href="https://github.com/yum-yum-thighs">GitHub</a>
+            <a href="https://www.linkedin.com/in/tahesin-raza-a0aa9b427/">LinkedIn</a>
+          </div>
+        </div>
+        <svg class="knot" viewBox="-205 -160 410 320" aria-hidden="true"></svg>
+      </header>
+
+      <section class="row education">
+        <h2>Education</h2>
+        <div>
+          <div class="line">
+            <h3>Bachelor of Science in Physics</h3>
+            <time datetime="2024-03">March 2024</time>
+          </div>
+          <p>Goa University</p>
+        </div>
+      </section>
+
+      <section class="row">
+        <h2>Experience</h2>
+        <div class="stack">
+          <article>
+            <div class="line">
+              <h3><a href="https://classicallyallowed.netlify.app/">Classically Allowed</a></h3>
+              <span class="meta">Founder</span>
+            </div>
+            <p>Started an independent studio for games and visual art. Built our 3D website, where visitors open jars to discover each project.</p>
+          </article>
+          <article>
+            <div class="line">
+              <h3><a href="https://play.google.com/store/apps/details?id=com.classicallyallowed.punchybag">Smack It!</a></h3>
+              <time datetime="2026-08">August 2026</time>
+            </div>
+            <p>Designed the game in Unity and led a team of three through development and release on Google Play.</p>
+          </article>
+          <article>
+            <div class="line">
+              <h3>Video editing</h3>
+              <span class="meta">Freelance and personal work</span>
+            </div>
+            <p>Edited client videos, gameplay montages and comedy shorts for five years. Used DaVinci Resolve and Alight Motion for projects including a <a href="https://tahesin.netlify.app/art/web/film.mp4">two-minute film</a>.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="row">
+        <h2>Selected work</h2>
+        <div class="stack">
+          <article>
+            <div class="line">
+              <h3>Carry It Robo</h3>
+              <span class="meta">Python, Newton, NVIDIA Warp, Three.js</span>
+            </div>
+            <p>Simulated an eight-legged robot carrying loose cargo. Built a terrain editor to run the same course several times and check how the robot regains its balance after a push.</p>
+            <details>
+              <summary>How I tested it</summary>
+              <div class="test">
+                <p><strong>Free fall.</strong> I tracked the combined centre of mass of the robot’s 17 rigid bodies. In 0.4 seconds, the expected drop from rest is 0.7848 m. The test allows less than 0.12 m of error.</p>
+                <p><strong>Balance.</strong> A second test applies an off-centre impulse of 12 N·s and checks whether the robot settles to a tilt below 15°.</p>
+              </div>
+            </details>
+          </article>
+          <article>
+            <div class="line">
+              <h3>Channel Flow</h3>
+              <span class="meta">OpenFOAM, Python</span>
+            </div>
+            <p>Compared flow between parallel plates with the analytical solution. Refining the mesh from 400 to 6,400 cells reduced the mean speed error from <strong>2% to 0.125%</strong>.</p>
+            <details>
+              <summary>Compare the three meshes</summary>
+              <div class="test">
+                <table>
+                  <caption>Mean speed error by mesh size</caption>
+                  <thead><tr><th scope="col">Cells</th><th scope="col" colspan="2">Mean speed error</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">400</th><td><span style="width:100%"></span></td><td>2%</td></tr>
+                    <tr><th scope="row">1,600</th><td><span style="width:25%"></span></td><td>0.5%</td></tr>
+                    <tr><th scope="row">6,400</th><td><span style="width:6.25%"></span></td><td>0.125%</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </article>
+          <article>
+            <div class="line">
+              <h3><a href="https://yum-yum-thighs.github.io/phase-shift/">Phase Shift</a></h3>
+              <span class="meta">Puzzle design</span>
+            </div>
+            <p>Made a puzzle game about changing states of matter. In one room, the same particles flow through a grate as a liquid and freeze into a platform below.</p>
+          </article>
+          <article>
+            <div class="line">
+              <h3><a href="https://harshk-website.netlify.app/">The Request Kingdom</a></h3>
+              <span class="meta">Three.js</span>
+            </div>
+            <p>Built Harsh Kumar’s portfolio as a 3D city. Visitors can take a guided tour or find their own way through the workshop and gallery.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="row skills">
+        <h2>Skills</h2>
+        <dl>
+          <div><dt>Programming</dt><dd>Python, NumPy, C++, Fortran, JavaScript, HTML, CSS, Git</dd></div>
+          <div><dt>Simulation</dt><dd>OpenFOAM, Newton, NVIDIA Warp</dd></div>
+          <div><dt>Games and 3D</dt><dd>Unity, Three.js, WebGL, Canvas, Blender</dd></div>
+          <div><dt>Art and video</dt><dd>DaVinci Resolve, Alight Motion, Inkscape, GIMP, darktable</dd></div>
+          <div><dt>Languages</dt><dd>English, Hindi and Konkani</dd></div>
+        </dl>
+      </section>
+      <footer><span>Tahesin Raza</span><span>Résumé &nbsp; 1 / 2</span></footer>
+    </div>
+
+    <div class="page second">
+      <header class="subhead">
+        <h2>Project notes</h2>
+        <span class="print-name">Tahesin Raza</span>
+      </header>
+
+      <div class="studies">
+        <article>
+          <a class="preview" href="smoke-shape.png" aria-label="Enlarge Smoke Shape" aria-haspopup="dialog">
+            <img src="smoke-shape.png" alt="A vertical slice through the flow field around a solid obstacle" width="1280" height="800">
+          </a>
+          <h3>Smoke Shape</h3>
+          <p class="meta">C++, OpenFOAM</p>
+          <p>Built a virtual wind tunnel viewer. Move a slice through the mesh and select a cell to read the local pressure and velocity.</p>
+        </article>
+        <article>
+          <a class="preview" href="ising-model.png" aria-label="Enlarge the Ising model" aria-haspopup="dialog">
+            <img src="ising-model.png" alt="A recorded run of the Ising model with 4,096 spins" width="1440" height="1000">
+          </a>
+          <h3>Ising model</h3>
+          <p class="meta">Python, NumPy, NVIDIA Warp</p>
+          <p>Simulated 4,096 spins on a square grid. Updated alternating sets of spins in parallel to study how temperature affects magnetic domains.</p>
+        </article>
+        <article>
+          <a class="preview" href="fomat.png" aria-label="Enlarge FoMat" aria-haspopup="dialog">
+            <img src="fomat.png" alt="FoMat solving a pair of linear equations that require a row exchange" width="1200" height="720">
+          </a>
+          <h3>FoMat</h3>
+          <p class="meta">C++, Qt, Fortran</p>
+          <p>Built a matrix calculator with a Qt interface and a Fortran solver. Tested it on systems that require a row swap before elimination.</p>
+        </article>
+      </div>
+
+      <section class="row">
+        <h2>Engineering</h2>
+        <dl class="projects">
+          <div><dt>Projectile motion</dt><dd>Used derivatives of a simulated trajectory to find the launch speed and angle needed to hit a target at a chosen time, with wind and drag.</dd></div>
+          <div><dt>Digital-to-analog converters</dt><dd>Designed circuit boards in EasyEDA, soldered the components and tested the assembled converters in April 2024.</dd></div>
+        </dl>
+      </section>
+      <section class="row">
+        <h2>Interactive science</h2>
+        <dl class="projects">
+          <div><dt>Field Lab</dt><dd>Built ten electrostatics experiments. A separate worker runs the finite element solver while users move electrodes and compare field profiles.</dd></div>
+          <div><dt>Wave Lab</dt><dd>Created eight experiments with waves and oscillations. Adjusting two frequencies reveals beats and changing Lissajous curves.</dd></div>
+          <div><dt>Orbit Lab</dt><dd>Simulated two-body motion with live plots of energy, eccentricity and effective potential as the launch speed or force law changes.</dd></div>
+          <div><dt>TopoMorph</dt><dd>Made a game about counting holes in 33 changing shapes. All 36 topology tests passed, including checks for open edges and collapsed triangles.</dd></div>
+          <div><dt>Fractalz</dt><dd>Traced the history of fractals in ten chapters. Each construction can be replayed one step at a time.</dd></div>
+          <div><dt>Birth of a Neutron Star</dt><dd>Built an interactive WebGPU film in eleven chapters. The viewer disturbs a gas cloud and follows the core as it forms.</dd></div>
+        </dl>
+      </section>
+      <section class="row">
+        <h2>Games and art</h2>
+        <dl class="projects">
+          <div><dt><a href="https://yum-yum-thighs.github.io/stickslap/">StickSlap</a></dt><dd>Built a dash that takes the player to the centre of mass of two targets. A marker previews the landing point.</dd></div>
+          <div><dt>Market It!</dt><dd>Modelled 6,000 shoppers per round. Players choose prices and sales channels, then check weekly sales and stock levels.</dd></div>
+          <div><dt><a href="https://yum-yum-thighs.github.io/chronicles-of-rose/">Chronicles of Rose</a></dt><dd>An interactive story in development. Players draw a horizon, grow roses and guide a light through a meadow to mend the moon.</dd></div>
+          <div><dt><a href="https://tahesin.netlify.app/art/">3D gallery</a></dt><dd>Created stills and animations in Blender and built a gallery where visitors can send the artwork into orbit.</dd></div>
+        </dl>
+      </section>
+      <footer><a href="mailto:worktahesin02@gmail.com">worktahesin02@gmail.com</a><span>Project notes &nbsp; 2 / 2</span></footer>
+    </div>
+  </main>
+  <dialog aria-labelledby="preview-name">
+    <div class="line"><h3 id="preview-name"></h3><button type="button" autofocus>Close ×</button></div>
+    <img alt="">
+  </dialog>
+</body>
+</html>

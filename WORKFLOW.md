@@ -1,7 +1,6 @@
 # Adding content to your website
 
-You only need two places for art updates: `art/myart/` for your files and
-`art/projects.json` for project links. You do not need to edit HTML or JavaScript.
+Add artwork and videos to `art/myart/`. Add websites to `art/websites.js`.
 
 ## Add artwork or a video
 
@@ -36,7 +35,7 @@ the preparation script keeps an already prepared playback copy instead of
 recompressing it. Legacy `scripts/prepare_film.py` remains available for an earlier
 full-resolution export; use `prepare_videos.py` for the faster gallery version.
 
-The command scans files alphabetically and writes `art/gallery.json`.
+The command scans files alphabetically and writes `art/gallery.json` and the offline copy `art/local-data.js`.
 Deleting a file and rerunning it removes the artwork from the gallery.
 Originals remain available through Download High-Res. Existing previews in
 `art/web/` are used when available; otherwise the original image is displayed.
@@ -44,28 +43,11 @@ Optional: `python -m pip install Pillow` enables automatic resized WebP previews
 Animated GIFs keep their original animation. Do not edit the generated gallery
 JSON by hand: the next refresh replaces it.
 
-## Link a project
+## Add a website to the Art pool
 
-Open `art/projects.json`. Each entry has a title and destination:
-
-```json
-[
-  {
-    "title": "How to make videos like GawxArt",
-    "url": "https://youtu.be/gkteQH2DRK0?si=CorUCwCCn5hJjeoW"
-  },
-  {
-    "title": "My next project",
-    "url": "https://example.com/my-project"
-  }
-]
-```
-
-Replace the example with your actual project. Put a comma between entries,
-but no comma after the last one. Save and refresh: no generation command needed.
-Local URLs are relative to `art/index.html`, such as `projects/example/index.html`.
-External destinations open in a new tab. There is no upload service or account:
-adding files locally and publishing the repository is how content reaches the site.
+Add an entry with a title and a full HTTPS URL inside the array in `art/websites.js`.
+Separate entries with commas. Save and reload Art. Drag the tile into orbit or
+click it to open the site in a new tab. No gallery rebuild is needed for links.
 
 ## Preview before publishing
 
@@ -100,21 +82,24 @@ shown by `git status`. Check your deployed website after the deployment complete
 - Diary: copy `diary/1_diary_template.txt`, save as the next numbered HTML file,
   and add its date/title/link to `diary/index.html`.
 - Physics links: edit `physics/links.json`; `other` is resources and `mine` is
-  personal projects. An empty list is valid.
-- Homepage boxes: edit `js/config.js`.
+  personal projects. An empty list is valid. For direct file previews, run
+  `python scripts/sync_physics.py` after changing links. The served site
+  reads the JSON directly. The personal projects list currently contains
+  Orbit Lab. The six interactive scenes remain accessible from the homepage signature.
+- Homepage links: edit `index.html`.
 - Rayway stays isolated in its existing folder. Leave it alone and do not add a link.
 
 ## Folder map
 
 ```text
-index.html + style.css   Physics homepage and its visual style
+index.html + style.css   Animated homepage and its visual style
 js/                     Homepage, art, and resource behavior
 art/index.html          Gallery page structure
 art/style.css           Original gallery styling
 art/myart/              Your original images and videos
 art/web/                WebP display previews
 art/gallery.json        Generated artwork list
-art/projects.json       Project links you edit
+art/websites.js         Project links you edit
 physics/links.json      Physics links you edit
 physics/rayway/         Existing isolated project; untouched
 scripts/update_art.py   One command to refresh artwork

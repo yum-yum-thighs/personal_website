@@ -1,32 +1,183 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portfolio</title>
-    <link rel="stylesheet" href="style.css">
-
-    <!-- Umami Analytics -->
-    <script defer src="https://cloud.umami.is/script.js" data-website-id="402390a6-5c8f-4523-b23f-a111c16d565e"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Tahesin’s interactive physics experiments, games, websites and digital art.">
+  <link rel="icon" type="image/svg+xml" href="signature.svg?v=t">
+  <title>Tahesin — Portfolio</title>
+  <link rel="preload" href="fonts/cmunrm.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=home-24">
+  <script async src="https://cloud.umami.is/script.js" data-website-id="402390a6-5c8f-4523-b23f-a111c16d565e"></script>
+  <script defer src="js/relativity.js?v=outbound-2"></script>
+  <script defer src="js/filament.js?v=1"></script>
+  <script defer src="js/models.js?v=live-1"></script>
+  <script defer src="js/scenes.js?v=live-6"></script>
+  <script defer src="js/boxes.js?v=boxes-7"></script>
+  <script defer src="js/origin.js?v=home-11"></script>
 </head>
-<body>
-    <div id="ui-layer">
-        <div class="welcome-banner">
-            <h1>Welcome</h1>
-        </div>
-        <div class="edge-banner">
-            <div class="marquee-text" id="marquee">
-                <span>Double-click on a box to access it</span>
-                <span>Double-click on a box to access it</span>
-            </div>
-        </div>
+<body data-state="idle">
+  <main>
+    <h1>Tahesin</h1>
+    <canvas aria-hidden="true"></canvas>
+    <button id="start" aria-label="Click to start animation">Click</button>
+    <div id="home-links" role="navigation" aria-label="About and contact" hidden>
+      <a id="about" href="diary/0.html?from=home">About</a>
+      <a id="resume" href="resume/index.html">Résumé</a>
+      <a id="linkedin" href="https://www.linkedin.com/in/tahesin-raza-a0aa9b427/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a id="email" href="mailto:worktahesin02@gmail.com" title="worktahesin02@gmail.com">Email</a>
     </div>
-
-    <!-- Matter.js Library CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
-
-    <!-- Modern Modular Entry Point -->
-    <script type="module" src="js/main.js"></script>
+    <button id="name" hidden aria-label="Play six experiments with Tahesin" title="Explore six physics experiments"></button>
+    <section id="lab" hidden aria-label="Letter experiments">
+      <header>
+        <button id="leave">&#8592; Back</button>
+        <button id="hold" hidden>Pause</button>
+        <h2 id="scene-title" aria-live="polite"></h2>
+        <button id="restart" aria-label="Reset">↻</button>
+      </header>
+      <div id="pendulums" role="group" aria-label="Release letters" hidden></div>
+      <button id="field-probe" type="button" aria-label="Field probe. Drag or use arrow keys to move." title="Move the probe with the arrow keys or drag it" hidden></button>
+      <input id="field-strength" type="range" aria-label="Current direction and strength" min="-100" max="100" value="78" hidden>
+      <div id="fleet" hidden>
+        <div class="flight-head">
+          <span>Target</span>
+          <div id="ruler" aria-label="Earth-frame distance in light-years"></div>
+          <span id="clock-mode" title="The clock display changes. Speed and distance always refer to the current Earth time.">Onboard</span>
+        </div>
+      </div>
+      <footer>
+        <div id="cradle-math" class="equations" hidden aria-label="Live pendulum equations">
+          <div class="equation-strip">
+            <span class="trace-label">Tracking <output id="cradle-letter">T</output></span>
+            <span>θ <output id="cradle-angle">0.000</output> rad</span>
+            <span>θ̇ <output id="cradle-speed">0.000</output> rad/s</span>
+            <span>p<sub>θ</sub> <output id="cradle-momentum">0.000</output> kg·m²/s</span>
+          </div>
+          <section><span>Newtonian</span><math display="block"><mover><mi>θ</mi><mo>¨</mo></mover><mo>=</mo><mo>−</mo><mfrac><mi>g</mi><mi>ℓ</mi></mfrac><mi>sin</mi><mi>θ</mi><mo>−</mo><mi>γ</mi><mover><mi>θ</mi><mo>˙</mo></mover></math>
+            <div class="equation-value"><output id="cradle-acceleration">0.000</output> rad/s²</div>
+            <small>Free acceleration</small>
+          </section>
+          <section><span>Lagrangian</span><math display="block"><mi>ℒ</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>m</mi><msup><mi>ℓ</mi><mn>2</mn></msup><msup><mover><mi>θ</mi><mo>˙</mo></mover><mn>2</mn></msup><mo>−</mo><mi>V</mi></math>
+            <div class="equation-value"><output id="cradle-lagrangian">0.000</output> J</div>
+            <small><output id="cradle-kinetic">0.000</output> − <output id="cradle-potential">0.000</output> J</small>
+          </section>
+          <section><span>Hamiltonian</span><math display="block"><mi>ℋ</mi><mo>=</mo><mfrac><msubsup><mi>p</mi><mi>θ</mi><mn>2</mn></msubsup><mrow><mn>2</mn><mi>m</mi><msup><mi>ℓ</mi><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mi>V</mi></math>
+            <div class="equation-value"><output id="cradle-hamiltonian">0.000</output> J</div>
+            <small title="Total mechanical energy of all seven pendulums">Total H <output id="cradle-total">0.000</output> J</small>
+          </section>
+          <div id="energy-meter" title="Energy of all seven pendulums over the last four seconds">
+            <span>Kinetic <b class="T">0.00 J</b></span>
+            <canvas role="img" aria-label="Total kinetic and potential energy over four seconds"></canvas>
+            <span>Potential <b class="V">0.00 J</b></span>
+          </div>
+          <div class="equation-caption" title="T = ½mℓ²θ̇², V = mgℓ(1 − cos θ), and pθ = mℓ²θ̇">V = mgℓ(1 − cos θ) · m = 1 kg · ℓ = 0.981 m · g = 9.81 m/s² · γ = 0.03 s⁻¹</div>
+        </div>
+        <div id="maxwell-math" class="equations" hidden aria-label="Maxwell equations and live quasi-static field measurements">
+          <div class="equation-strip">
+            <span>I <output id="field-current">+7.80</output> A</span>
+            <span>dI/dt <output id="field-rate">0.00</output> A/s</span>
+            <span title="Height above the wire is fixed at 44 mm. Quasi-static model.">Probe <output id="probe-coords"></output> mm</span>
+          </div>
+          <div class="field-components" title="Right-handed coordinates. Positive z points towards you.">
+            <button type="button" id="map-toggle" aria-pressed="true" title="Show contours of the magnetic field perpendicular to the wire plane">B<sub>z</sub> map</button>
+            <span>B<sub>x</sub> <output id="field-bx"></output></span>
+            <span>B<sub>y</sub> <output id="field-by"></output></span>
+            <span>B<sub>z</sub> <output id="field-bz"></output></span>
+            <span>μT</span>
+            <span id="map-key"><em>+ out</em> / <em>− in</em> · 5, 10, 20 μT</span>
+          </div>
+          <section><span>Gauss (electric)</span><math display="block"><mo>∇</mo><mo>·</mo><mover><mi>E</mi><mo>→</mo></mover><mo>=</mo><mfrac><mi>ρ</mi><msub><mi>ε</mi><mn>0</mn></msub></mfrac></math>
+            <div class="equation-value">|E<sub>ind</sub>| <output id="field-electric">0.00</output> μV/m</div><small>∇·E = 0 (neutral vacuum)</small>
+          </section>
+          <section><span>Gauss (magnetic)</span><math display="block"><mo>∇</mo><mo>·</mo><mover><mi>B</mi><mo>→</mo></mover><mo>=</mo><mn>0</mn></math>
+            <div class="equation-value" title="Magnitude of the three-dimensional field">|B| <output id="field-strength-value">0.00</output> μT</div><small>Net magnetic flux = 0 Wb</small>
+          </section>
+          <section><span>Faraday</span><math display="block"><mo>∇</mo><mo>×</mo><mover><mi>E</mi><mo>→</mo></mover><mo>=</mo><mo>−</mo><mfrac><mrow><mo>∂</mo><mover><mi>B</mi><mo>→</mo></mover></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac></math>
+            <div class="equation-value"><output id="field-faraday">0.00</output> μV/m²</div><small>Curl of E · z component</small>
+          </section>
+          <section><span>Ampère–Maxwell</span><math display="block"><mo>∇</mo><mo>×</mo><mover><mi>B</mi><mo>→</mo></mover><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mover><mi>J</mi><mo>→</mo></mover><mo>+</mo><msub><mi>μ</mi><mn>0</mn></msub><msub><mi>ε</mi><mn>0</mn></msub><mfrac><mrow><mo>∂</mo><mover><mi>E</mi><mo>→</mo></mover></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac></math>
+            <div class="equation-value"><output id="field-ampere">0.00</output> μT·m</div><small>∮ B · dl ≈ μ₀I (quasi-static)</small>
+          </section>
+        </div>
+        <div id="gas" hidden>
+          <div class="gas-controls">
+            <div class="gas-stat">
+              <span>Helium · <i>PV = Nk</i><sub>B</sub><i>T</i></span>
+              <span title="Positional entropy calculated from occupancy of an 8 × 8 × 8 grid">Spatial entropy <output id="gas-entropy">0</output> k<sub>B</sub></span>
+            </div>
+            <div class="gas-sliders">
+              <label for="gas-count"><span><span class="count-prefix">Number of </span>particles</span><output id="gas-n"></output><input id="gas-count" aria-label="Number of particles" type="range" min="100" max="1600" step="1" value="480"></label>
+              <label for="gas-volume">Volume <output id="gas-v"></output><input id="gas-volume" type="range" min="5000" max="25000" step="100" value="20000"></label>
+              <label for="gas-temp"><span>Temp<span class="temp-end">erature</span></span> <output id="gas-t"></output><input id="gas-temp" type="range" min="100" max="900" step="10" value="300"></label>
+            </div>
+            <div class="gas-readout" title="Sackur–Tetrode entropy of an ideal monatomic gas at equilibrium">
+              <label for="gas-thermal-entropy">Entropy (ideal gas)</label>
+              <span><output id="gas-thermal-entropy"></output> k<sub>B</sub></span>
+            </div>
+            <div class="gas-readout">
+              <label for="gas-p">Pressure</label>
+              <output id="gas-p" for="gas-count gas-volume gas-temp"></output>
+            </div>
+          </div>
+          <div class="gas-chart">
+            <div class="gas-stat"><span>Maxwell–Boltzmann</span><span id="speed-band">Speed (m/s)</span></div>
+            <canvas id="velocity-plot" role="img" tabindex="0" aria-description="Move over the plot or use left and right arrows to highlight atoms by speed. Escape clears."></canvas>
+            <div id="speeds"><span>Most probable <output></output></span><span>Average <output></output></span><span>RMS <output></output></span></div>
+          </div>
+        </div>
+        <div id="flight" hidden>
+          <div class="mission">
+            <label title="Proper acceleration felt onboard until the target speed is reached">Accel. <select id="thrust" aria-label="Proper acceleration limit"><option value="1">1 g</option><option value="3">3 g</option><option value="10">10 g</option><option value="30">30 g</option></select></label>
+            <label>Clock <select id="readout"><option value="now">Onboard</option><option value="signal">Signal at Earth</option><option value="lag">Clock lag</option></select></label>
+          </div>
+          <div class="transport">
+            <button id="launch">Launch</button>
+            <input id="timeline" type="range" min="0" max="10" step=".001" value="0" aria-label="Elapsed Earth time in years">
+            <output id="earth">Earth 0.00 yr</output>
+          </div>
+        </div>
+        <p id="hint"></p>
+        <div id="choices" role="group" aria-label="Choose an experiment"></div>
+      </footer>
+    </section>
+    <nav aria-label="Portfolio" hidden>
+      <svg id="impact" aria-hidden="true" preserveAspectRatio="none"><path/></svg>
+      <a class="bounce" href="physics/index.html">
+        <svg aria-hidden="true" viewBox="0 0 76 22">
+          <path d="M1 18Q24 -14 46 18Q56 3 66 18H75"/><circle r="2.8"/>
+        </svg>
+        <span>Physics</span>
+      </a>
+      <a class="orbit" href="art/index.html">
+        <svg aria-hidden="true" viewBox="0 0 76 30">
+          <g transform="rotate(-12 38 15)">
+            <path class="far" d="M6 15A32 5 0 0 1 70 15"/>
+            <circle class="satellite behind" r="2.4"/>
+            <circle class="planet" cx="38" cy="15" r="7.5"/>
+            <path class="near" d="M70 15A32 5 0 0 1 6 15"/>
+            <circle class="satellite front" r="2.4"/>
+          </g>
+        </svg>
+        <span>Art</span>
+      </a>
+      <a class="diary" href="diary/index.html">
+        <svg aria-hidden="true" viewBox="0 0 76 28">
+          <path class="paper-trail" pathLength="1" d="M2 23C22 26 34 5 24 6S22 35 57 13"/>
+          <g class="paper-plane">
+            <path d="M49 10L74 2 58 22 57 14 52 17 54 12Z"/>
+            <path class="fold" d="M53 12L74 2 57 14"/>
+          </g>
+        </svg>
+        <span>Diary</span>
+      </a>
+      <a class="branch" href="https://github.com/yum-yum-thighs">
+        <svg aria-hidden="true" viewBox="0 0 76 22">
+          <path d="M5 16H71M21 16C27 16 27 5 34 5H46C55 5 52 16 62 16"/><circle cx="5" cy="16" r="3"/><circle cx="40" cy="5" r="3"/><circle cx="71" cy="16" r="3"/><circle r="2.2"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </nav>
+  </main>
 </body>
 </html>

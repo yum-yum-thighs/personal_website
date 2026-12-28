@@ -4,81 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Diary</title>
+    <link rel="icon" type="image/svg+xml" href="../signature.svg?v=t">
+    <link rel="preload" href="../fonts/cmunrm.woff2" as="font" type="font/woff2" crossorigin>
+    <title>Diary · Tahesin</title>
 
-    <style>
-        @font-face {
-            font-family: 'CMUNRM';
-            src: url('../fonts/cmunrm.woff2') format('woff2');
-            font-display: swap;
-            font-weight: normal;
-            font-style: normal;
-        }
-
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            min-height: 100%;
-            background: #000000;
-            color: #ffffff;
-            font-family: 'CMUNRM', serif;
-        }
-
-        .back {
-            position: absolute;
-            top: 25px;
-            left: 30px;
-            color: #00ffff;
-            text-decoration: none;
-            font-size: 1.2rem;
-        }
-
-        .back:hover {
-            color: #ff00ff;
-        }
-
-        .diary {
-            width: 80%;
-            max-width: 1000px;
-            margin: 80px auto;
-        }
-
-        h1 {
-            text-align: center;
-            font-size: 3rem;
-            font-weight: normal;
-            color: #ff00ff;
-            margin-bottom: 60px;
-        }
-
-        .post {
-            display: grid;
-            grid-template-columns: 80px 180px 1fr;
-            gap: 20px;
-            padding: 18px 0;
-            border-bottom: 1px solid #333333;
-            font-size: 1.3rem;
-        }
-
-        .number {
-            color: #00ffff;
-        }
-
-        .date {
-            color: #888888;
-        }
-
-        .title {
-            color: #ffffff;
-            text-decoration: none;
-        }
-
-        .title:hover {
-            color: #ff00ff;
-        }
-    </style>
-    <link rel="stylesheet" href="responsive.css">
+    <link rel="stylesheet" href="responsive.css?v=ink-4">
 </head>
 
 <body>
@@ -87,21 +17,40 @@
 
     <main class="diary">
 
-        <h1>Diary</h1>
+        <header class="flight">
+            <svg viewBox="0 0 820 190" aria-hidden="true">
+                <path class="ink" d="M6 145C180 166 276 29 222 38S204 233 517 135Q742 67 745 52"/>
+                <path class="trail" d="M6 145C180 166 276 29 222 38S204 233 517 135Q742 67 745 52"/>
+                <g class="plane">
+                    <path d="M695 44L809 9 756 83 743 57 719 70 726 49Z"/>
+                    <path d="M726 49L809 9 743 57M719 70L735 53"/>
+                    <path class="fold" d="M742 57L803 13"/>
+                </g>
+            </svg>
+            <h1>Diary</h1>
+        </header>
+
+        <div class="post">
+            <div class="number">0</div>
+            <div class="date"><span aria-label="Undated">∞</span></div>
+            <a class="title" href="0.html">About</a>
+            <svg viewBox="0 0 70 46" aria-hidden="true"><ellipse cx="35" cy="23" rx="27" ry="9" transform="rotate(-24 35 23)"/><ellipse cx="35" cy="23" rx="27" ry="9" transform="rotate(38 35 23)"/><circle class="fill" cx="35" cy="23" r="3.6"/><circle class="fill" cx="58" cy="12" r="2.5"/></svg>
+        </div>
 
         <div class="post">
             <div class="number">1</div>
             <div class="date">04.09.2026</div>
             <a class="title" href="1.html">My First Post</a>
+            <svg viewBox="0 0 70 46" aria-hidden="true"><path d="M8 36H45M12 29H30M8 22H19M29 21L60 6 50 36 41 26 36 31 37 23 60 6M29 21L37 23"/><path class="accent" d="M41 26L60 6"/></svg>
         </div>
 	
         <div class="post">
             <div class="number">2</div>
             <div class="date">06.09.2026</div>
             <a class="title" href="2.html">Why I Hate Humanoid Robots</a>
+            <svg viewBox="0 0 70 46" aria-hidden="true"><path d="M10 39H39M14 39L19 31H31L35 39M23 31L14 16Q10 7 19 7L47 13Q53 14 53 20V25M45 25V20L22 16 30 31M49 25L41 30 44 35M49 25L57 30 54 35"/><circle cx="18" cy="12" r="2"/><rect class="accent" x="46" y="32" width="6" height="6"/></svg>
         </div>
 
-	
     </main>
 
 </body>

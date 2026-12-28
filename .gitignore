@@ -46,3 +46,6 @@ build/
 
 # Local full-quality film master; publish the browser-compatible copy instead.
 art/myart/Film.mp4
+
+# Local snapshot including full-resolution media
+/archive-original/

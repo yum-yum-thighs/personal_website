@@ -1,27 +1,78 @@
-@media (max-width: 700px) {
-    .back { left: 16px; }
+@font-face {font-family:CMUNRM;src:url('../fonts/cmunrm.woff2') format('woff2');font-display:swap}
+* {box-sizing:border-box}
+body {margin:0;background:black;color:white;font:normal 1.2rem CMUNRM,serif}
+a {text-decoration:none;color:cyan}
+a:hover,a:focus-visible {color:magenta}
+:focus-visible {outline:1px solid cyan;outline-offset:4px}
+.back {position:absolute;top:15px;left:clamp(16px,3vw,30px);padding:10px 0}
+.diary,article {width:min(86%,1000px);margin:clamp(84px,12vh,152px) auto 60px}
+h1 {font-size:clamp(2.1rem,5vw,3rem);font-weight:normal;color:magenta;line-height:1.15;text-wrap:balance}
+.diary h1 {text-align:center;margin:0 auto clamp(38px,7vh,70px)}
+.post {display:grid;grid-template-columns:8% 21% 1fr 70px;align-items:center;gap:16px;position:relative;
+  padding:15px 6px;border-bottom:1px solid #243739;font-size:clamp(19px,2vw,24px)}
+.post:first-of-type {border-top:1px solid #243739}
+.number {color:cyan}
+.date {color:#a8a8a8;font-size:.9em}
+.date span {font-size:1.4em;line-height:1}
+.post .title {color:white}
+.post .title::after {content:'';position:absolute;inset:0;z-index:1}
+.post:is(:hover,:focus-within) {border-bottom-color:cyan}
+.post:is(:hover,:focus-within) .title {color:magenta}
+.post svg,article .number svg {width:70px;stroke:cyan;stroke-width:1.45;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.post .fill,article .fill {fill:magenta;stroke:none}
+.post .accent,article .accent {stroke:magenta}
+article {width:min(86%,720px)}
+article .number {font-size:17px;display:flex;align-items:center;gap:16px}
+article .number svg {order:2}
+article .number::after {content:'';flex:1;height:1px;background:#185256}
+article h1 {margin:20px 0 10px}
+.content {font-size:clamp(18px,2vw,21px);line-height:1.62;margin-top:36px;overflow-wrap:anywhere;text-wrap:pretty}
+.content p {margin:0 0 1.1em}
+.content h2 {font-weight:normal;color:cyan}
+.profile {text-decoration:underline;text-decoration-color:#007979;text-underline-offset:.22em}
+article nav {margin-top:42px;padding-top:14px;border-top:1px solid #194447;display:flex;justify-content:space-between;gap:18px;font-size:clamp(16px,1.8vw,19px)}
+article nav a {padding:10px 0;text-wrap:balance}
+article nav a:last-child {text-align:right}
+@media(max-width:700px){
+  .diary,article {width:calc(100% - 36px);margin-top:80px}
+  .post {grid-template-columns:24px 1fr 54px;gap:6px 8px;padding:18px 0}
+  .post .title {grid-area:2/1/3/3}
+  .post svg {grid-area:1/3/3/4;width:54px}
+  .back {left:16px}
+  .content {margin-top:26px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .post,.post .title {transition:color .18s,border-color .18s}
+  .post,article {animation:open .42s ease-out backwards}
+  .post:nth-of-type(2){animation-delay:.08s}
+  .post:nth-of-type(3){animation-delay:.16s}
+  .post:is(:hover,:focus-within) svg {animation:draw .75s ease-out}
+  @keyframes open {from{opacity:0;transform:translateY(8px)}}
+  @keyframes draw {from{stroke-dasharray:200;stroke-dashoffset:200}to{stroke-dasharray:200;stroke-dashoffset:0}}
+}
 
-    .diary,
-    article {
-        width: calc(100% - 32px);
-        margin: 80px auto 40px;
-    }
+/* The pen stroke follows the folded paper plane into the margin. */
+.flight {position:relative;display:grid;place-items:center;isolation:isolate;
+  aspect-ratio:820/190;width:min(100%,820px);margin:0 auto clamp(28px,5vh,68px)}
+.flight svg {position:absolute;inset:0;z-index:-1;width:100%;height:100%;overflow:visible;
+  stroke:cyan;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.flight .ink {stroke:#125357;stroke-dasharray:4 8}
+.flight .trail {stroke-dasharray:38 780;stroke-dashoffset:-440}
+.plane {fill:black}
+.plane .fold {stroke:magenta;stroke-width:3}
+.flight h1 {margin:0 0 2%;font-size:clamp(38px,7vw,74px);line-height:1.1}
+.diary .post {grid-template-columns:8% 21% 1fr 92px;padding:18px 6px}
+.diary .post svg {width:88px}
+@media(max-width:700px){
+ .diary .post {grid-template-columns:24px 1fr 58px;padding:18px 0}
+ .diary .post svg {width:58px}
+ .flight svg {stroke-width:2.4}
+ .flight {margin-top:110px}
+}
 
-    h1 {
-        font-size: clamp(2rem, 9vw, 3rem);
-        overflow-wrap: anywhere;
-    }
-
-    .post {
-        grid-template-columns: auto 1fr;
-        gap: 6px 16px;
-        font-size: 1.15rem;
-    }
-
-    .post .title {
-        grid-column: 1 / -1;
-        overflow-wrap: anywhere;
-    }
-
-    .content { font-size: 1.15rem; }
+@media(prefers-reduced-motion:no-preference){
+ .flight .trail {animation:write 6s linear infinite}
+ .plane {animation:soar 6s ease-in-out infinite;transform-origin:90% 20%}
+ @keyframes write {from{stroke-dashoffset:40}to{stroke-dashoffset:-778}}
+ @keyframes soar {50%{transform:translate(-6px,5px) rotate(-3deg)}}
 }

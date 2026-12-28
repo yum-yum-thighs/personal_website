@@ -2,20 +2,41 @@
   "other": [
     {
       "title": "Ray Optics Simulation",
-      "url": "https://phydemo.app/ray-optics/simulator/"
+      "url": "https://phydemo.app/ray-optics/simulator/",
+      "symbol": "prism",
+      "description": "Build a scene with lenses and mirrors, then trace how light moves through it."
     },
     {
       "title": "PhET Interactive Simulations",
-      "url": "https://phet.colorado.edu/"
+      "url": "https://phet.colorado.edu/",
+      "symbol": "PhET",
+      "description": "Explore forces, waves, circuits and more with interactive simulations from CU Boulder."
     },
     {
       "title": "The Feynman Lectures",
-      "url": "https://www.feynmanlectures.caltech.edu/"
+      "url": "https://www.feynmanlectures.caltech.edu/",
+      "symbol": "wave",
+      "description": "Read Richard Feynman's lectures on mechanics, electromagnetism and quantum physics."
     },
     {
       "title": "MIT OpenCourseWare",
-      "url": "https://ocw.mit.edu/"
+      "url": "https://ocw.mit.edu/",
+      "symbol": "MIT",
+      "description": "Find free MIT course notes, lectures and problem sets for studying physics."
+    },
+    {
+      "title": "arXiv",
+      "url": "https://arxiv.org/",
+      "symbol": "arXiv",
+      "description": "Browse physics preprints, from quantum mechanics to cosmology."
     }
   ],
-  "mine": []
+  "mine": [
+    {
+      "title": "Orbit Lab",
+      "url": "https://github.com/yum-yum-thighs/orbit-lab",
+      "symbol": "orbit",
+      "description": "Explore two-body motion and compare orbital energy, eccentricity and effective potential as you change the launch speed or force law."
+    }
+  ]
 }
