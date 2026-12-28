@@ -16,34 +16,42 @@
     return [sin(t) + 2 * sin(2*t), cos(t) - 2 * cos(2*t), -sin(3*t)]
   })
 
+  const angles=Array.from({length:divisions+1},(_,j)=>{
+    const theta=PI*j/divisions
+    return [cos(theta),sin(theta)]
+  })
   function drawKnot(yaw, pitch) {
+    const cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch)
     const points = curve.map(([x,y,z]) => {
-      const a = x*cos(yaw) + z*sin(yaw), b = z*cos(yaw) - x*sin(yaw)
-      const v = y*cos(pitch) + b*sin(pitch)
-      return [(a*.98 - v*.2)*56, (a*.2 + v*.98)*49 + 10, b*cos(pitch) - y*sin(pitch)]
+      const a = x*cy + z*sy, b = z*cy - x*sy
+      const v = y*cp + b*sp
+      return [(a*.98 - v*.2)*56, (a*.2 + v*.98)*49 + 10, b*cp - y*sp]
     })
     const rings = points.map(([x,y,z],i) => {
       const a = points[(i+count-1)%count], b = points[(i+1)%count]
       const dx=b[0]-a[0], dy=b[1]-a[1], dz=52*(b[2]-a[2])
       const length=hypot(dx,dy), slope=dz/hypot(dx,dy,dz)
       const radius=23+z*1.2
-      return Array.from({length: divisions+1}, (_,j)=>{
-        const theta=PI*j/divisions
-        const u=radius*cos(theta)/length, v=radius*sin(theta)*slope/length
+      return angles.map(([cs,sn])=>{
+        const u=radius*cs/length, v=radius*sn*slope/length
         return (x+dy*u-dx*v).toFixed(2)+' '+(y-dx*u-dy*v).toFixed(2)
       })
     })
     const order=points.map((p,i)=>i).sort((i,j)=>points[i][2]-points[j][2])
-    knot.innerHTML = `<defs><linearGradient id="thread" gradientUnits="userSpaceOnUse" x1="-150" x2="150" y1="-65" y2="70">
+    if(!knot.childElementCount)knot.innerHTML = `<defs><linearGradient id="thread" gradientUnits="userSpaceOnUse" x1="-150" x2="150" y1="-65" y2="70">
         <stop stop-color="var(--left)"/><stop offset=".47" stop-color="var(--middle)"/><stop offset="1" stop-color="var(--right)"/>
-      </linearGradient></defs>` + order.map(i=>{
+      </linearGradient></defs>` +
+      ('<path fill="var(--paper)" stroke="var(--paper)" stroke-width=".45"/>'+
+       '<path stroke="url(#thread)" fill="none" stroke-width="1.04" stroke-linecap="round"/>').repeat(count)
+    // Keep the SVG nodes mounted and update their depth-sorted geometry.
+    order.forEach((i,slot)=>{
       const a=rings[i], b=rings[(i+1)%count]
       const face='M'+a.join('L')+'L'+b.slice().reverse().join('L')+'Z'
       let wire=i%2===0 ? 'M'+a.join('L') : ''
       for(let j=0;j<=divisions;j++)wire+='M'+a[j]+'L'+b[j]
-      return '<path fill="var(--paper)" stroke="var(--paper)" stroke-width=".45" d="'+face+'"/>'+
-        '<path stroke="url(#thread)" fill="none" stroke-width="1.04" stroke-linecap="round" d="'+wire+'"/>'
-    }).join('')
+      knot.children[1+slot*2].setAttribute('d',face)
+      knot.children[2+slot*2].setAttribute('d',wire)
+    })
   }
   const rest = () => drawKnot(-.31, .48)
   rest()

@@ -13,8 +13,11 @@ h1 {font-size:clamp(2.1rem,5vw,3rem);font-weight:normal;color:magenta;line-heigh
 .post:first-of-type {border-top:1px solid #243739}
 .number {color:cyan}
 .date {color:#a8a8a8;font-size:.9em}
-.date span {font-size:1.4em;line-height:1}
-.post .title {color:white}
+.date {font-variant-numeric:tabular-nums;white-space:nowrap}
+article .date {display:block}
+.post .title {color:white;text-wrap:balance;overflow-wrap:anywhere}
+.post .title:focus-visible {outline:none}
+.post:has(.title:focus-visible) {outline:1px solid cyan;outline-offset:3px}
 .post .title::after {content:'';position:absolute;inset:0;z-index:1}
 .post:is(:hover,:focus-within) {border-bottom-color:cyan}
 .post:is(:hover,:focus-within) .title {color:magenta}
@@ -26,12 +29,12 @@ article .number {font-size:17px;display:flex;align-items:center;gap:16px}
 article .number svg {order:2}
 article .number::after {content:'';flex:1;height:1px;background:#185256}
 article h1 {margin:20px 0 10px}
-.content {font-size:clamp(18px,2vw,21px);line-height:1.62;margin-top:36px;overflow-wrap:anywhere;text-wrap:pretty}
+.content {font-size:clamp(18px,2vw,21px);line-height:1.62;margin-top:clamp(24px,4vh,36px);overflow-wrap:anywhere;text-wrap:pretty}
 .content p {margin:0 0 1.1em}
 .content h2 {font-weight:normal;color:cyan}
 .profile {text-decoration:underline;text-decoration-color:#007979;text-underline-offset:.22em}
 article nav {margin-top:42px;padding-top:14px;border-top:1px solid #194447;display:flex;justify-content:space-between;gap:18px;font-size:clamp(16px,1.8vw,19px)}
-article nav a {padding:10px 0;text-wrap:balance}
+article nav a {min-height:44px;padding:10px 0;text-wrap:balance}
 article nav a:last-child {text-align:right}
 @media(max-width:700px){
   .diary,article {width:calc(100% - 36px);margin-top:80px}

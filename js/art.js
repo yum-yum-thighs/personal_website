@@ -41,6 +41,7 @@
       el.playsInline=true
       if(file.poster)el.poster=file.poster
     }else{
+      el.decoding='async'
       el.alt=title(file)
       el.draggable=false
       if(file.width&&file.height)el.style.aspectRatio=file.width+'/'+file.height
@@ -56,6 +57,7 @@
     get('art-title').textContent=title(file)
     media.querySelector('video')?.pause()
     media.replaceChildren(el)
+    media.scrollTo(0,0)
     if(!viewer.open)viewer.showModal()
     if(video)el.play().catch(()=>{})
   }
@@ -124,8 +126,10 @@
   get('following').onclick=()=>step(1)
   viewer.onkeydown=e=>{
     if(e.target.matches('video'))return
-    if(e.key==='ArrowLeft')step(-1)
-    if(e.key==='ArrowRight')step(1)
+    if(!zoomed&&['ArrowLeft','ArrowRight'].includes(e.key)){
+      e.preventDefault()
+      step(e.key==='ArrowLeft'?-1:1)
+    }
   }
   get('add-orbit').onclick=()=>{
     viewer.close()
@@ -141,7 +145,8 @@
     tile.style.setProperty('--aspect',aspect)
     const image=new Image()
     image.alt=''
-    if(i>2)image.loading='lazy'
+    image.loading='lazy'
+    image.decoding='async'
     image.src=file.poster||file.thumbnail||file.web
     const caption=document.createElement('span')
     caption.textContent=title(file)

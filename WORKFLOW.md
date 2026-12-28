@@ -85,7 +85,7 @@ shown by `git status`. Check your deployed website after the deployment complete
   personal projects. An empty list is valid. For direct file previews, run
   `python scripts/sync_physics.py` after changing links. The served site
   reads the JSON directly. The personal projects list currently contains
-  Orbit Lab. The six interactive scenes remain accessible from the homepage signature.
+  Orbit Lab and Fluidity. The six interactive scenes remain accessible from the homepage signature.
 - Homepage links: edit `index.html`.
 - Rayway stays isolated in its existing folder. Leave it alone and do not add a link.
 

@@ -8,8 +8,8 @@
   <title>Tahesin Raza — Résumé</title>
   <link rel="icon" href="../signature.svg?v=t">
   <link rel="preload" as="font" type="font/woff2" href="../fonts/cmunrm.woff2" crossorigin>
-  <link rel="stylesheet" href="resume.css?v=5">
-  <script defer src="resume.js?v=5"></script>
+  <link rel="stylesheet" href="resume.css?v=6">
+  <script defer src="resume.js?v=6"></script>
 </head>
 <body>
   <nav class="bar" aria-label="Résumé">
@@ -148,7 +148,7 @@
       <div class="studies">
         <article>
           <a class="preview" href="smoke-shape.png" aria-label="Enlarge Smoke Shape" aria-haspopup="dialog">
-            <img src="smoke-shape.png" alt="A vertical slice through the flow field around a solid obstacle" width="1280" height="800">
+            <img decoding="async" src="smoke-shape.png" alt="A vertical slice through the flow field around a solid obstacle" width="1280" height="800">
           </a>
           <h3>Smoke Shape</h3>
           <p class="meta">C++, OpenFOAM</p>
@@ -156,7 +156,7 @@
         </article>
         <article>
           <a class="preview" href="ising-model.png" aria-label="Enlarge the Ising model" aria-haspopup="dialog">
-            <img src="ising-model.png" alt="A recorded run of the Ising model with 4,096 spins" width="1440" height="1000">
+            <img decoding="async" src="ising-model.png" alt="A recorded run of the Ising model with 4,096 spins" width="1440" height="1000">
           </a>
           <h3>Ising model</h3>
           <p class="meta">Python, NumPy, NVIDIA Warp</p>
@@ -164,7 +164,7 @@
         </article>
         <article>
           <a class="preview" href="fomat.png" aria-label="Enlarge FoMat" aria-haspopup="dialog">
-            <img src="fomat.png" alt="FoMat solving a pair of linear equations that require a row exchange" width="1200" height="720">
+            <img decoding="async" src="fomat.png" alt="FoMat solving a pair of linear equations that require a row exchange" width="1200" height="720">
           </a>
           <h3>FoMat</h3>
           <p class="meta">C++, Qt, Fortran</p>
@@ -173,9 +173,20 @@
       </div>
 
       <section class="row">
+        <h2>Published projects</h2>
+        <ul class="websites">
+          <li><a href="https://yum-yum-thighs.github.io/personal_website/">Personal portfolio</a></li>
+          <li><a href="https://classicallyallowed.netlify.app/">Classically Allowed</a></li>
+          <li><a href="https://harshk-website.netlify.app/">The Request Kingdom</a></li>
+          <li><a href="https://yum-yum-thighs.github.io/orbit-lab/">Orbit Lab</a></li>
+          <li><a href="https://yum-yum-thighs.github.io/phase-shift/">Phase Shift</a></li>
+          <li><a href="https://yum-yum-thighs.github.io/stickslap/">StickSlap</a></li>
+          <li><a href="https://yum-yum-thighs.github.io/chronicles-of-rose/">Chronicles of Rose</a></li>
+        </ul>
+      </section>
+      <section class="row">
         <h2>Engineering</h2>
         <dl class="projects">
-          <div><dt>Projectile motion</dt><dd>Used derivatives of a simulated trajectory to find the launch speed and angle needed to hit a target at a chosen time, with wind and drag.</dd></div>
           <div><dt>Digital-to-analog converters</dt><dd>Designed circuit boards in EasyEDA, soldered the components and tested the assembled converters in April 2024.</dd></div>
         </dl>
       </section>
@@ -184,7 +195,7 @@
         <dl class="projects">
           <div><dt>Field Lab</dt><dd>Built ten electrostatics experiments. A separate worker runs the finite element solver while users move electrodes and compare field profiles.</dd></div>
           <div><dt>Wave Lab</dt><dd>Created eight experiments with waves and oscillations. Adjusting two frequencies reveals beats and changing Lissajous curves.</dd></div>
-          <div><dt>Orbit Lab</dt><dd>Simulated two-body motion with live plots of energy, eccentricity and effective potential as the launch speed or force law changes.</dd></div>
+          <div><dt><a href="https://yum-yum-thighs.github.io/orbit-lab/">Orbit Lab</a></dt><dd>Simulated two-body motion with live plots of energy, eccentricity and effective potential as the launch speed or force law changes.</dd></div>
           <div><dt>TopoMorph</dt><dd>Made a game about counting holes in 33 changing shapes. All 36 topology tests passed, including checks for open edges and collapsed triangles.</dd></div>
           <div><dt>Fractalz</dt><dd>Traced the history of fractals in ten chapters. Each construction can be replayed one step at a time.</dd></div>
           <div><dt>Birth of a Neutron Star</dt><dd>Built an interactive WebGPU film in eleven chapters. The viewer disturbs a gas cloud and follows the core as it forms.</dd></div>
@@ -194,7 +205,6 @@
         <h2>Games and art</h2>
         <dl class="projects">
           <div><dt><a href="https://yum-yum-thighs.github.io/stickslap/">StickSlap</a></dt><dd>Built a dash that takes the player to the centre of mass of two targets. A marker previews the landing point.</dd></div>
-          <div><dt>Market It!</dt><dd>Modelled 6,000 shoppers per round. Players choose prices and sales channels, then check weekly sales and stock levels.</dd></div>
           <div><dt><a href="https://yum-yum-thighs.github.io/chronicles-of-rose/">Chronicles of Rose</a></dt><dd>An interactive story in development. Players draw a horizon, grow roses and guide a light through a meadow to mend the moon.</dd></div>
           <div><dt><a href="https://tahesin.netlify.app/art/">3D gallery</a></dt><dd>Created stills and animations in Blender and built a gallery where visitors can send the artwork into orbit.</dd></div>
         </dl>

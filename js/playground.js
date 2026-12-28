@@ -7,7 +7,11 @@ function createPlayground(files,preview){
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let width,height,scale,G,drag,selected,paused=reduced.matches
-  let dirty=true,step=0
+  let dirty=true,step=0,last=0,elapsed=0,frameId=0
+  function invalidate(){
+    dirty=true
+    resume()
+  }
   function select(b){
     selected=b
     for(const item of items){
@@ -23,7 +27,7 @@ function createPlayground(files,preview){
       el.querySelector('span').textContent=m+' m'
       el.title=b.title+' · Mass '+m
     }
-    dirty=true
+    invalidate()
   }
   function resize(){
     const w=space.clientWidth,h=space.clientHeight,d=Math.min(devicePixelRatio,2)
@@ -44,35 +48,31 @@ function createPlayground(files,preview){
         for(const p of b.trail){p[0]=mapX(p[0]);p[1]=mapY(p[1])}
       }
     }
-    width=w;height=h;dirty=true
+    width=w;height=h;invalidate()
   }
   function remove(b){
     if(bodies.includes(b))bodies.splice(bodies.indexOf(b),1)
     b.el.remove();b.tile.classList.remove('active');b.trail=[]
     if(selected===b)select(null)
-    dirty=true
+    invalidate()
   }
-  // Preview and launch share one centre-of-mass calculation.
-  function launch(b,x,y){
-    const others=bodies.filter(o=>o!==b)
+  // Set tangential velocities in the centre-of-mass frame for a drop or preview.
+  function launch(others,b){
     const total=others.reduce((s,o)=>s+o.m,0)
+    if(!total)return
     const avg=k=>others.reduce((s,o)=>s+o[k]*o.m,0)/total
-    const cx=avg('x'),cy=avg('y'),dx=x-cx,dy=y-cy
+    const dx=b.x-avg('x'),dy=b.y-avg('y')
     const omega=Math.sqrt(G*(total+b.m)/(dx*dx+dy*dy+(scale*.02)**2)**1.5)
     const share=b.m/(total+b.m)
-    return {cx:cx+dx*share,cy:cy+dy*share,
-      vx:-dy*omega*(1-share),vy:dx*omega*(1-share),
-      shiftX:avg('vx')-dy*omega*share,shiftY:avg('vy')+dx*omega*share}
+    const shiftX=avg('vx')-dy*omega*share,shiftY=avg('vy')+dx*omega*share
+    for(const o of others){o.vx-=shiftX;o.vy-=shiftY}
+    b.vx=-dy*omega*(1-share);b.vy=dx*omega*(1-share)
   }
   function place(b,x,y,vx=0,vy=0){
     remove(b)
     b.x=clamp(x,b.r,width-b.r);b.y=clamp(y,b.r,height-b.r-16)
     b.vx=vx;b.vy=vy
-    if(bodies.length){
-      const orbit=launch(b,b.x,b.y)
-      for(const o of bodies){o.vx-=orbit.shiftX;o.vy-=orbit.shiftY}
-      b.vx=orbit.vx;b.vy=orbit.vy
-    }
+    launch(bodies,b)
     bodies.push(b);objects.append(b.el);b.tile.classList.add('active');select(b)
   }
   function start(e,b,fromPool){
@@ -97,13 +97,13 @@ function createPlayground(files,preview){
     const dt=Math.max(.01,(e.timeStamp-d.last)/1000)
     const X=d.fromPool?x:d.ox+x-d.x,Y=d.fromPool?y:d.oy+y-d.y
     d.vx=clamp((X-b.x)/dt,-scale,scale);d.vy=clamp((Y-b.y)/dt,-scale,scale)
-    d.last=e.timeStamp;b.x=X;b.y=Y;dirty=true
+    d.last=e.timeStamp;b.x=X;b.y=Y;invalidate()
   }
   function finish(e){
     if(!drag||drag.id!==e.pointerId)return
     const d=drag,b=d.b
     drag=null;b.el.classList.remove('dragging')
-    if(!d.moved)return
+    if(!d.moved){resume();return}
     b.skip=true
     if(e.type!=='pointerup' || b.y<0 || b.x<0 || b.x>width || (d.fromPool && b.y>height)){
       b.x=d.ox;b.y=d.oy
@@ -113,7 +113,7 @@ function createPlayground(files,preview){
       const flick=e.timeStamp-d.last<80 && !paused
       place(b,b.x,b.y,flick?d.vx:0,flick?d.vy:0)
     }
-    dirty=true
+    invalidate()
   }
   for(const [i,file] of files.entries()){
     const tile=document.createElement('button')
@@ -127,6 +127,7 @@ function createPlayground(files,preview){
       tile.append(card)
     }else{
       const img=new Image()
+      img.loading='lazy';img.decoding='async'
       img.src=file.thumbnail||file.poster||file.web;img.alt=title;img.draggable=false
       tile.append(img)
     }
@@ -152,20 +153,20 @@ function createPlayground(files,preview){
     }
   }
   // Fixed-step leapfrog integration with softened pairwise gravity.
-  function kick(dt){
-    for(let i=0;i<bodies.length;i++)for(let j=0;j<i;j++){
-      const a=bodies[i],b=bodies[j],x=b.x-a.x,y=b.y-a.y
+  function kick(system,dt){
+    for(let i=0;i<system.length;i++)for(let j=0;j<i;j++){
+      const a=system[i],b=system[j],x=b.x-a.x,y=b.y-a.y
       const f=G*dt/(x*x+y*y+(scale*.02)**2)**1.5
       a.vx+=x*f*b.m;a.vy+=y*f*b.m;b.vx-=x*f*a.m;b.vy-=y*f*a.m
     }
   }
-  function advance(dt){
-    kick(dt/2)
-    for(const b of bodies){b.x+=b.vx*dt;b.y+=b.vy*dt}
-    for(let i=0;i<bodies.length;i++){
-      const a=bodies[i]
+  function integrate(system,dt){
+    kick(system,dt/2)
+    for(const b of system){b.x+=b.vx*dt;b.y+=b.vy*dt}
+    for(let i=0;i<system.length;i++){
+      const a=system[i]
       for(let j=0;j<i;j++){
-        const b=bodies[j],dx=b.x-a.x,dy=b.y-a.y,r=Math.hypot(dx,dy)
+        const b=system[j],dx=b.x-a.x,dy=b.y-a.y,r=Math.hypot(dx,dy)
         const overlap=a.r+b.r-r
         if(overlap<=0)continue
         const nx=r?dx/r:1,ny=r?dy/r:0,u=a.m/(a.m+b.m),v=1-u
@@ -174,14 +175,49 @@ function createPlayground(files,preview){
         a.vx+=nx*impulse*v;a.vy+=ny*impulse*v;b.vx-=nx*impulse*u;b.vy-=ny*impulse*u
       }
     }
-    for(const b of bodies){
+    for(const b of system){
       const x=clamp(b.x,b.r,width-b.r),y=clamp(b.y,b.r,height-b.r-16)
-      if(x!==b.x)b.vx*=-.95
-      if(y!==b.y)b.vy*=-.95
+      if((b.x-x)*b.vx>0)b.vx*=-.95
+      if((b.y-y)*b.vy>0)b.vy*=-.95
       b.x=x;b.y=y
-      if(step%5===0){b.trail.push([x,y]);if(b.trail.length>380)b.trail.shift()}
     }
-    kick(dt/2);step++
+    kick(system,dt/2)
+  }
+  function advance(dt){
+    integrate(bodies,dt)
+    if(step++%5!==0)return
+    for(const b of bodies){
+      b.trail.push([b.x,b.y])
+      if(b.trail.length>380)b.trail.shift()
+    }
+  }
+  // Integrate copies, including collisions and wall bounces, without advancing the scene.
+  function previewDrop(body){
+    if(body.y<0||body.y>height||body.x<0||body.x>width)return
+    const copy=({x,y,vx,vy,r,m})=>({x,y,vx,vy,r,m})
+    const system=bodies.filter(o=>o!==body).map(copy)
+    if(!system.length)return
+    const b=copy(body)
+    b.x=clamp(b.x,b.r,width-b.r)
+    b.y=clamp(b.y,b.r,height-b.r-16)
+    launch(system,b)
+    system.push(b)
+    // Bound the work for very crowded scenes while retaining the same time step.
+    const steps=Math.min(720,Math.floor(16000/system.length**2))
+    ctx.save()
+    ctx.lineWidth=1.6;ctx.strokeStyle='cyan';ctx.globalAlpha=.84
+    ctx.setLineDash([5,6])
+    ctx.beginPath();ctx.moveTo(b.x,b.y)
+    for(let i=1;i<=steps;i++){
+      integrate(system,1/120)
+      if(i%3===0||i===steps)ctx.lineTo(b.x,b.y)
+    }
+    ctx.stroke()
+    ctx.translate(b.x,b.y)
+    ctx.rotate(Math.atan2(b.vy,b.vx))
+    ctx.fillStyle='magenta'
+    ctx.fill(new Path2D('M9 0L-6 -5L-3 0L-6 5Z'))
+    ctx.restore()
   }
   // Contours of the softened gravitational potential. Sample in screen space
   // and interpolate the crossing of each level along a cell's four edges.
@@ -253,23 +289,7 @@ function createPlayground(files,preview){
         }
       }
     }
-    if(drag?.moved && bodies.some(o=>o!==drag.b)){
-      const b=drag.b
-      if(b.y<height&&b.y>0){
-        const x=clamp(b.x,b.r,width-b.r),y=clamp(b.y,b.r,height-b.r-16)
-        const {cx,cy,vx,vy}=launch(b,x,y)
-        const r=Math.hypot(x-cx,y-cy)
-        ctx.lineWidth=1;ctx.strokeStyle='cyan';ctx.globalAlpha=.72
-        ctx.setLineDash([4,6])
-        ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke()
-        ctx.setLineDash([])
-        ctx.translate(cx,cy)
-        ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.moveTo(0,-6);ctx.lineTo(0,6);ctx.stroke()
-        ctx.rotate(Math.atan2(vy,vx)-Math.PI/2+1)
-        ctx.translate(r,0);ctx.fillStyle='magenta'
-        ctx.fill(new Path2D('M0 9L-5 -6L0 -3L5 -6Z'))
-      }
-    }
+    if(drag?.moved)previewDrop(drag.b)
     if(bodies.length>1&&!drag?.moved){
       const m=bodies.reduce((sum,b)=>sum+b.m,0)
       const avg=axis=>bodies.reduce((sum,b)=>sum+b.m*b[axis],0)/m
@@ -285,7 +305,7 @@ function createPlayground(files,preview){
   }
   function sync(){pause.textContent=paused?'Play':'Pause'}
   reduced.onchange=()=>{if(reduced.matches){paused=true;sync()}}
-  pause.onclick=()=>{paused=!paused;sync()}
+  pause.onclick=()=>{paused=!paused;sync();resume()}
   for(const [id,dir] of [['prev',-1],['next',1]])get(id).onclick=()=>{
     const end=pool.scrollWidth-pool.clientWidth
     const stride=items.length>1?items[1].tile.offsetLeft-items[0].tile.offsetLeft:0
@@ -315,7 +335,6 @@ function createPlayground(files,preview){
     if(!bodies.length)restore()
     else for(const b of [...bodies])remove(b)
   }
-  let last=performance.now(),elapsed=0,frameId
   function frame(now){
     frameId=0
     if(get('gravity').hidden||get('viewer').open)return
@@ -325,10 +344,11 @@ function createPlayground(files,preview){
       dirty=true
     }
     if(dirty)draw()
-    last=now;frameId=requestAnimationFrame(frame)
+    last=now
+    if(!paused&&!drag&&bodies.length)frameId=requestAnimationFrame(frame)
   }
   function resume(){
-    if(frameId)return
+    if(frameId||get('gravity').hidden||get('viewer').open)return
     last=performance.now()
     frameId=requestAnimationFrame(frame)
   }
@@ -339,7 +359,7 @@ function createPlayground(files,preview){
     show(){resize();resume()},
     add(i){
       place(items[i],width/2+Math.cos(i)*scale*.27,height/2+Math.sin(i)*scale*.27)
-      dirty=true
+      invalidate()
     }
   }
 }

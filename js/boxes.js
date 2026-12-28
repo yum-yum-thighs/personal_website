@@ -106,7 +106,7 @@
     if(!enter||reduced.matches)return
 
     nav.setAttribute('data-entering','')
-    const lineDuration=560, stagger=110, riseDuration=640
+    const lineDuration=410, stagger=85, riseDuration=600
     const start=performance.now()
     function reveal(now){
       let complete=true
@@ -115,10 +115,10 @@
         if(progress<1)complete=false
         // Reveal each tile above the baseline, then ease it into its resting position.
         const rise=Math.min(1,progress/.8)
-        const ease=1-(1-rise)**3
+        const ease=1-(1-rise)**3*(1+3*rise)
         const settle=Math.max(0,(progress-.8)/.2)
         const overshoot=Math.min(9,size*.09)
-        b.y=floor+size-(size+overshoot)*ease+overshoot*settle
+        b.y=floor+size-(size+overshoot)*ease+overshoot*settle**2*(3-2*settle)
         b.el.style.clipPath='inset(0 0 '+Math.max(0,b.y-floor)+'px 0)'
         place(b)
       })

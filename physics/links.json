@@ -34,9 +34,15 @@
   "mine": [
     {
       "title": "Orbit Lab",
-      "url": "https://github.com/yum-yum-thighs/orbit-lab",
+      "url": "https://yum-yum-thighs.github.io/orbit-lab/",
       "symbol": "orbit",
-      "description": "Explore two-body motion and compare orbital energy, eccentricity and effective potential as you change the launch speed or force law."
+      "description": "I built Orbit Lab as a learning project to explore two-body motion. Try changing the launch speed or force law to see how the orbit changes."
+    },
+    {
+      "title": "Fluidity",
+      "url": "fluidity/index.html",
+      "symbol": "fluidity",
+      "description": "I built Fluidity to learn how fluids move. Design a pipe, test what floats or see how viscosity changes the flow between two plates."
     }
   ]
 }

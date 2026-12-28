@@ -10,7 +10,9 @@ Local preview: `python -m http.server 8000`
 
 ## Signature and experiments
 
-The signature begins with a crop of the [Planck cosmic microwave background map](https://science.nasa.gov/photojournal/best-map-ever-of-the-universe/) (ESA and the Planck Collaboration), then plays the forward sections of the local cosmology film. The first view follows structure formation. The second zooms into a cluster, with a change of camera scale. The colours are illustrative. Simulation footage by [V. Springel et al. (Virgo Consortium), Max Planck Institute for Astrophysics](https://wwwmpa.mpa-garching.mpg.de/galform/data_vis/).
+The signature starts in cyan and magenta, then reveals a crop of the [Planck cosmic microwave background map](https://science.nasa.gov/photojournal/best-map-ever-of-the-universe/) (ESA and the Planck Collaboration), then plays the forward sections of the local cosmology film. The first view follows structure formation. The second zooms into a cluster, with a change of camera scale. The colours are illustrative. Simulation footage by [V. Springel et al. (Virgo Consortium), Max Planck Institute for Astrophysics](https://wwwmpa.mpa-garching.mpg.de/galform/data_vis/).
+
+The opening click starts a three-minute stereo loop excerpted from [Lo-Fi Space Ambient Drone Music — 1 Hour](https://commons.wikimedia.org/wiki/File:Lo-Fi_Space_Ambient_Drone_Music_-_1_Hour.webm) by Forgotten Dawn, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The audio was trimmed, crossfaded over six seconds and encoded as Opus. The mute preference is saved on the device.
 
 Select the signature to open Cradle. Use 1–6 to change experiments or Esc to return. Each experiment also has a direct link from `#experiment-1` through `#experiment-6`.
 
@@ -29,3 +31,9 @@ Run `node scripts/check-physics.cjs` for independent numerical checks of both mo
 In Gas, the dots that form the letters are the same helium atoms that move and collide after release. Their initial positions are arranged for the camera. Pressure follows the ideal gas law. The spatial entropy readout uses the occupancy of 512 cells. Point at a bar in the speed histogram to highlight the atoms in that 100 m/s interval. On a keyboard, focus the graph and use the left and right arrows. Escape clears the selection.
 
 In Gravity, the visible accretion disk is projected using light rays around a non-rotating black hole. Its inner and outer edges lie at 6 and 22 GM/c². Both direct and once-wrapped images of the disk are drawn. The palette, collapse animation and projected grid are artistic choices.
+
+The Gravity renderer lives in `js/gravity.js`. It keeps a stationary layer for the grid and disk when the view settles. The moving light trails and injected matter are drawn every frame.
+
+Under Physics, the project cannon opens Orbit Lab and Fluidity. Fluidity includes three interactive experiments on pipe flow, buoyancy and viscous flow.
+
+Run `python scripts/check-portfolio.py` before publishing to check local asset paths, the Art catalog and the offline Physics links.

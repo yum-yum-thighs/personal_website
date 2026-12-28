@@ -53,6 +53,7 @@ dl>div {display:grid;grid-template-columns:26% 1fr;gap:0 .5em}
 dt {font-weight:600}
 dd {color:var(--copy)}
 .projects {gap:1.2em}
+.websites {display:flex;flex-wrap:wrap;align-content:start;gap:.55em 1.5em;margin:0;padding:0;list-style:none}
 .skills dt {color:var(--muted);font-weight:400}
 footer,.print-name {display:none}
 .second {margin-top:2.25em;padding-bottom:4em}
@@ -86,7 +87,7 @@ tr:last-child td span {background:var(--heading)}
 @media screen {
   ::selection {background:#5d005e;color:white}
   :focus-visible {outline:2px solid var(--accent);outline-offset:4px}
-  .contact a[href^=https]::after, h3 a::after,dt a::after {
+  .contact a[href^=https]::after, .websites a::after, h3 a::after,dt a::after {
     content:'↗';font:normal .78em var(--sans);margin-left:.25em;color:var(--accent);
     display:inline-block;vertical-align:.1em;
   }
@@ -172,6 +173,7 @@ tr:last-child td span {background:var(--heading)}
   .studies .meta {font-size:8.5pt}
   .preview {margin-bottom:7pt}
   .projects {gap:7.5pt;font-size:10.2pt}
+  .websites {font-size:10.2pt;gap:4pt 13pt}
   .projects>div {display:block}
   .projects :is(dt,dd) {display:inline}
   .projects dt {margin-right:.4em}

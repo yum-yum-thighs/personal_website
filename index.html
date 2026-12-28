@@ -8,19 +8,26 @@
   <link rel="icon" type="image/svg+xml" href="signature.svg?v=t">
   <title>Tahesin — Portfolio</title>
   <link rel="preload" href="fonts/cmunrm.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="js/cmb-planck.jpg?v=2" as="image">
-  <link rel="stylesheet" href="style.css?v=home-24">
+  <link rel="stylesheet" href="style.css?v=home-28">
   <script async src="https://cloud.umami.is/script.js" data-website-id="402390a6-5c8f-4523-b23f-a111c16d565e"></script>
   <script defer src="js/relativity.js?v=outbound-2"></script>
   <script defer src="js/filament.js?v=1"></script>
   <script defer src="js/models.js?v=live-1"></script>
-  <script defer src="js/scenes.js?v=live-6"></script>
-  <script defer src="js/boxes.js?v=boxes-7"></script>
-  <script defer src="js/origin.js?v=home-12"></script>
+  <script defer src="js/gravity.js?v=orbit-2"></script>
+  <script defer src="js/scenes.js?v=live-13"></script>
+  <script defer src="js/boxes.js?v=boxes-8"></script>
+  <script defer src="js/origin.js?v=home-16"></script>
+  <script defer src="js/background-audio.js?v=2"></script>
 </head>
 <body data-state="idle">
   <main>
     <h1>Tahesin</h1>
+    <audio id="background-audio" src="js/background-audio.webm?v=loop" preload="none" loop></audio>
+    <div id="sound-controls" hidden>
+      <button id="sound-toggle" type="button" aria-label="Play background music" aria-pressed="false">Sound off</button>
+      <a href="https://commons.wikimedia.org/wiki/File:Lo-Fi_Space_Ambient_Drone_Music_-_1_Hour.webm" target="_blank" rel="noopener noreferrer" title="Lo-Fi Space Ambient Drone Music — 1 Hour (three-minute excerpt, trimmed and crossfaded)">Forgotten Dawn</a>
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+    </div>
     <canvas aria-hidden="true"></canvas>
     <button id="start" aria-label="Click to start animation">Click</button>
     <div id="home-links" role="navigation" aria-label="About and contact" hidden>
@@ -29,14 +36,22 @@
       <a id="linkedin" href="https://www.linkedin.com/in/tahesin-raza-a0aa9b427/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
       <a id="email" href="mailto:worktahesin02@gmail.com" title="worktahesin02@gmail.com">Email</a>
     </div>
-    <button id="name" hidden aria-label="Play six experiments with Tahesin" title="Explore six physics experiments"></button>
-    <section id="lab" hidden aria-label="Letter experiments">
+    <button id="name" hidden aria-label="Play six experiments with Tahesin"><span>Press the name</span></button>
+    <section id="lab" tabindex="-1" hidden aria-label="Letter experiments">
       <header>
-        <button id="leave">&#8592; Back</button>
+        <button id="leave" title="Back (Esc)">&#8592; Back</button>
         <button id="hold" hidden>Pause</button>
         <h2 id="scene-title" aria-live="polite"></h2>
+        <button id="lab-sound" hidden type="button" aria-label="Play background music" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+            <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.3 9.3 0 0 1 0 13"/>
+            <path class="muted" d="m16 10 5 5m0-5-5 5"/>
+          </svg>
+        </button>
         <button id="restart" aria-label="Reset">↻</button>
       </header>
+      <div id="gesture-tip" hidden></div>
       <div id="pendulums" role="group" aria-label="Release letters" hidden></div>
       <button id="field-probe" type="button" aria-label="Field probe. Drag or use arrow keys to move." title="Move the probe with the arrow keys or drag it" hidden></button>
       <input id="field-strength" type="range" aria-label="Current direction and strength" min="-100" max="100" value="78" hidden>

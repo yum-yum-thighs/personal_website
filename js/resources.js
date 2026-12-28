@@ -98,7 +98,7 @@
     const [degrees,velocity]=root.querySelectorAll('output')
     const canvas=get('canvas'),c=canvas.getContext('2d')
     const fire=get('.fire'),prev=get('.prev'),next=get('.next'),caption=get('.caption')
-    const list=items.filter(item=>item.title && item.url && (/^https?:\/\//i.test(item.url)||/^\.\.\/index\.html#experiment-[1-6]$/.test(item.url)))
+    const list=items.filter(item=>item.title && item.url && (item.url==='fluidity/index.html'||/^https?:\/\//i.test(item.url)||/^\.\.\/index\.html#experiment-[1-6]$/.test(item.url)))
     const group=reverse?'projects':'websites'
     for(const input of [angle,speed])input.setAttribute('aria-label',get('h1').textContent+' '+input.parentElement.firstChild.textContent.trim())
     if(reverse){angle.value=52;speed.value=48}
@@ -166,12 +166,12 @@
         marker.dataset.title=item.title
         marker.innerHTML=iconMarkup(item.symbol,'cyan')
       }
-      if(n){
+      if(n&&title.getAttribute('href')!==remaining[selected].url){
         const target=link(remaining[selected])
         target.className='nextTitle'
         target.title=remaining[selected].description||target.textContent
         title.replaceWith(target)
-      }else{
+      }else if(!n){
         title.removeAttribute('href')
         title.removeAttribute('title')
         title.textContent='All '+group+' launched'
@@ -185,6 +185,8 @@
       prev.hidden=next.hidden=list.length<2
       speed.disabled=angle.disabled=!n
       degrees.value=angle.value+'\u00b0';velocity.value=speed.value+' m/s'
+      angle.setAttribute('aria-valuetext',degrees.value)
+      speed.setAttribute('aria-valuetext',velocity.value)
     }
     function path(){
       const a=angle.value*Math.PI/180
@@ -366,7 +368,9 @@
     }
     function resize(){
       const factor=Math.max(1,canvas.clientWidth/640*Math.min(3,devicePixelRatio))
-      canvas.width=Math.round(640*factor);canvas.height=Math.round(380*factor)
+      const w=Math.round(640*factor),h=Math.round(380*factor)
+      if(canvas.width===w&&canvas.height===h)return
+      canvas.width=w;canvas.height=h
       c.setTransform(factor,0,0,factor,0,0);paint()
     }
     function aim(e){
@@ -374,8 +378,9 @@
       const box=canvas.getBoundingClientRect()
       const x=(e.clientX-box.left)/box.width*640
       const y=(e.clientY-box.top)/box.height*380
+      const previous=angle.value
       angle.value=Math.round(Math.atan2(ground-42-y,(reverse?640-x:x)-77)*180/Math.PI)
-      controls();paint()
+      if(angle.value!==previous){controls();paint()}
     }
     canvas.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;aiming=true;canvas.setPointerCapture(e.pointerId);aim(e)}
     canvas.onpointermove=e=>{if(e.isPrimary)aim(e)}

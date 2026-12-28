@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e4c89a">
+<meta name="description" content="Design a pipe, test buoyancy and explore viscous flow in three interactive experiments.">
+<link rel="icon" href="../../signature.svg" type="image/svg+xml">
+<title>Fluidity · Interactive fluid dynamics</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap">
+  <a class="back" href="../index.html">&larr; Physics</a>
+  <strong>Fluidity</strong>
+  <nav aria-label="Fluid experiments"></nav>
+  <button id="help">Field guide</button>
+</div></header>
+<main class="wrap">
+  <div class="heading"><div><h1></h1><p id="intro"></p></div><button id="goal"></button></div>
+  <div class="workspace">
+    <section class="scene">
+      <canvas aria-label="Interactive fluid experiment"></canvas>
+      <div class="tools"><div id="modes"></div><small id="status"></small><button id="undo" title="Undo drawing" aria-label="Undo drawing">↶</button><button id="play"></button><button title="Reset experiment" aria-label="Reset experiment" id="reset"></button></div>
+      <div class="hint"></div>
+    </section>
+    <section class="panel"><h2 id="controlTitle"></h2><div id="controls"></div><div id="result"></div></section>
+  </div>
+  <section class="equation">
+    <div><small>The equation</small><div id="math"></div><div id="definition"></div></div>
+    <div id="numbers"></div>
+    <p id="lesson"></p>
+  </section>
+</main>
+<dialog aria-labelledby="guide-title"><form method="dialog"><button aria-label="Close guide">×</button></form><h2 id="guide-title">Lab guide</h2><p id="guide"></p><p>Pause to inspect a moment, or use the circular arrow to reset the current experiment. Each tab keeps your settings.</p></dialog>
+<script src="lab.js?v=2"></script>
+</html>

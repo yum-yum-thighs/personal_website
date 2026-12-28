@@ -12,7 +12,7 @@ button:hover,a:hover { color:white; text-shadow:0 0 13px #ffc362 }
 @font-face {font-family:CMUNRM;src:url('fonts/cmunrm.woff2') format('woff2');font-display:swap}
 nav {position:absolute;inset:0;pointer-events:none;--size:min(100px,21vw,17vh)}
 nav:not([hidden]):not(:has(#impact path[d]))::after {content:'';position:absolute;left:10px;right:10px;bottom:10%;border-bottom:1px solid cyan}
-nav[data-entering]::after {transform-origin:left center;animation:draw-baseline .56s cubic-bezier(.2,.65,.35,1) both}
+nav[data-entering]::after {transform-origin:left center;animation:draw-baseline .41s cubic-bezier(.2,.65,.35,1) both}
 #impact {position:absolute;left:10px;width:calc(100% - 20px);bottom:calc(10% - 15.5px);height:32px;fill:none;stroke:cyan}
 nav[data-entering] a {pointer-events:none}
 nav a[data-lifted] {cursor:grabbing;border-color:magenta;color:cyan;box-shadow:0 0 22px #00ffff40}
@@ -98,6 +98,7 @@ nav a:active {cursor:grabbing}
 body[data-state=lab] canvas {touch-action:none;cursor:grab}
 body[data-state=lab] canvas:active {cursor:grabbing}
 #lab {position:fixed;inset:0;pointer-events:none;font-family:CMUNRM,serif;color:white}
+#lab:focus {outline:none}
 #lab header {display:flex;align-items:center;justify-content:space-between;padding:14px 3vw;background:linear-gradient(#000d,transparent)}
 #lab h2 {margin:0;font:normal clamp(22px,3vw,38px) CMUNRM,serif;color:magenta;text-align:center}
 #lab #scene-title {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -281,17 +282,32 @@ body[data-state=lab] canvas:active {cursor:grabbing}
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   width:min(96%,1200px);margin:0 auto 4px;padding:6px 0;
   border-top:1px solid #145253;align-items:start;background:black;
-  font:clamp(14px,1.5vw,17px) CMUNRM,serif;gap:7px 10px;
+  font:clamp(14px,1.5vw,17px) CMUNRM,serif;gap:8px 0;
 }
 .equations[hidden] {display:none}
-.equations section {min-width:0}
+.equations section {
+  min-width:0;align-self:stretch;display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto var(--formula-height,clamp(44px,5.1vw,60px)) auto 1fr;
+  align-items:center;justify-items:center
+}
+.equations section small {align-self:start}
+#gesture-tip {
+  position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;
+  padding-inline:10px;background:linear-gradient(90deg,transparent,#000 6% 94%,transparent);text-align:center;color:#b3ced2;
+  font:normal clamp(14px,1.4vw,17px)/1.4 CMUNRM,serif;
+  pointer-events:none;text-shadow:0 1px 4px black,0 0 9px black
+}
+.equations .equation-value sub {line-height:0}
+.equation-strip sub {line-height:0}
+.equations section>span {line-height:1.2}
+.equations section .equation-value {margin:5px 0 3px}
+.equations .equation-caption {text-wrap:balance}
 .equations section+section {border-left:1px solid #0a2929}
-@media(max-width:720px){#maxwell-math section:nth-of-type(3){border-left:0}}
 .equation-strip output {display:inline-block;text-align:right;min-width:5.9ch}
 .equation-strip .trace-label output {min-width:0}
 .equations .equation-value output {color:#ff79f5}
 .equations section>span {color:cyan;display:block;margin-bottom:3px}
-.equations math {color:#f5e7ff;font-size:clamp(13px,1.65vw,21px);line-height:1.2;min-height:2.05em}
+.equations math {color:#f5e7ff;font-size:clamp(16px,1.9vw,21px);line-height:1.2}
 .equation-strip,.equation-caption {grid-column:1/-1}
 .equation-strip {display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:4px 4px 7px;border-bottom:1px solid #143238;text-align:left}
 .equation-strip span {white-space:nowrap;color:#c1d5dc}
@@ -302,45 +318,7 @@ body[data-state=lab] canvas:active {cursor:grabbing}
 .equations small output {font-size:inherit}
 .equation-caption {text-align:center}
 #maxwell-math {grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:720px) {
-  #maxwell-math {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .equations math {font-size:clamp(13px,2.5vw,18px)}
-  .equation-strip {justify-content:space-around}
-  .equations small {font-size:11px}
-  .equation-strip {font-size:12px}
-  .equation-caption {font-size:11px}
-}
-@media(max-width:500px) {
-  .equation-strip {display:grid;grid-template-columns:1fr 1fr;padding-inline:4%;gap:4px}
-  .equation-strip span:nth-child(even) {text-align:right}
-  #maxwell-math .equation-strip span:last-child {grid-column:1/-1;text-align:center}
-  .equation-caption {font-size:10px}
-  .equations {font-size:13px}
-  .equations small {font-size:10px}
-  .equation-strip output {font-size:11px}
-}
-@media(max-width:390px) {
-  .equations {gap:5px 4px}
-  .equation-strip {padding:2px 0 5px}
-  .equation-caption {font-size:9px}
-  .equations math {font-size:12px}
-  #cradle-math .equation-value {font-size:10px}
-  #cradle-math .equation-value output {font-size:11px}
-}
-@media(max-width:340px){
-  #cradle-math math {font-size:11px}
-  #maxwell-math .equation-value {font-size:10px}
-  #maxwell-math .equation-value output {font-size:11px}
-  .gas-stat {flex-wrap:wrap}
-}
-@media(max-height:480px) {
-  .equations {padding:3px 0;gap:3px;margin-bottom:0}
-  .equations section>span {margin-bottom:0}
-  .equations math {font-size:12px;min-height:1.65em}
-  .equation-strip {padding:2px 0}
-  .equation-value {margin:0}
-  .equations small,.equation-caption {font-size:9px}
-}
+@media(max-width:340px){.gas-stat {flex-wrap:wrap}}
 #energy-meter {
   display:flex;align-items:center;grid-column:1/-1;gap:10px;
   color:cyan;font:12px CMUNRM,serif;margin-inline:4px
@@ -360,10 +338,21 @@ body[data-state=lab] canvas:active {cursor:grabbing}
 #speed-band {white-space:nowrap}
 #speed-band[data-active] {color:#ff74ee;font:11px monospace}
 @media(max-height:480px){
-  .equations, .equation-strip {font-size:11px}
+  .equation-strip {font-size:12px}
   .equations output {font-size:11px}
 }
 #name{padding:0}
+#name span {
+  position:absolute;left:50%;top:calc(100% + clamp(5px,1.1vh,14px));transform:translateX(-50%);
+  color:#a7dfe3;font:normal clamp(14px,1.3vw,18px)/1.35 CMUNRM,serif;
+  letter-spacing:.02em;white-space:nowrap;text-transform:none;transition:color .2s
+}
+#name:is(:hover,:focus-visible) span {color:cyan;text-shadow:0 0 14px #00ddee77}
+@media(max-height:440px){#name span{top:auto;bottom:calc(100% + 5px)}}
+@media(prefers-reduced-motion:no-preference){
+  #name span {animation:reveal-caption .55s .12s both}
+}
+@keyframes reveal-caption {from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
 #name:focus-visible {outline-offset:4px}
 #lab button:focus-visible {outline-offset:0}
 body[data-state=playing] main>canvas {cursor:pointer}
@@ -467,20 +456,6 @@ nav a:hover,nav a:focus-visible{box-shadow:0 0 18px #ff00ff33,inset 0 0 18px #ff
 @media(max-height:590px){.reading::after{display:none}}
 
 
-@media(max-height:480px) and (min-width:620px){
-  #cradle-math {grid-template-columns:repeat(3,minmax(0,1fr))}
-  #cradle-math section:first-child {grid-column:auto}
-  #maxwell-math {grid-template-columns:repeat(4,minmax(0,1fr))}
-}
-@media(max-height:480px) and (max-width:619px) {
-  .equations small,.equation-caption {display:none}
-  .equation-strip {display:flex;justify-content:space-evenly;gap:3px}
-  .equation-strip span {font-size:10px}
-}
-@media(min-width:721px) and (max-width:900px) {
-  #maxwell-math math {font-size:15px}
-}
-
 .clock {display:none}
 @media(min-width:600px) and (min-height:520px){
   .reading {margin-left:clamp(26px,4vw,44px)}
@@ -502,11 +477,6 @@ nav a.orbit:is(:hover,:focus-visible) {box-shadow:none}
 }
 .field-components span {white-space:nowrap}
 .field-components output {display:inline-block;text-align:right;min-width:6ch}
-@media (max-width:480px),(max-height:480px){
-  .field-components,.field-components output {font-size:11px}
-  .field-components {gap:10px}
-}
-
 #lab #map-toggle {
   padding:3px 8px;color:#b1d8da;font-size:14px;line-height:1.15;
   border:1px solid #22545a;white-space:nowrap
@@ -517,16 +487,113 @@ nav a.orbit:is(:hover,:focus-visible) {box-shadow:none}
 #map-key[hidden] {display:inline;visibility:hidden}
 #map-key em {font-style:normal;color:cyan}
 #map-key em+em {color:#ff64ef}
-@media(max-width:600px){
-  .field-components {flex-wrap:wrap;gap:3px 8px}
-  #map-key {width:100%;text-align:center}
-  #lab #map-toggle {font-size:12px;padding:2px 4px}
-}
-@media(max-width:375px){
-  .field-components {gap:3px 4px}
-  .field-components output {min-width:6ch}
-}
 @media(max-height:510px){
   #lab #map-toggle {font-size:11px;padding:1px 4px}
   .track .emission {width:5px;height:5px}
 }
+
+#lab[data-scene="4"] #hint {color:#9ec3cb;font-size:clamp(14px,1.35vw,18px);margin:5px auto 10px}
+
+/* Keep the equations comparable as the available width changes. */
+#field-probe:is(:hover,:focus-visible) {box-shadow:inset 0 0 0 1px #00ffff80}
+#field-probe:active {cursor:grabbing}
+#lab #map-toggle {touch-action:manipulation;min-height:30px}
+#lab #field-strength:focus-visible {outline-offset:-2px}
+#lab #choices button[aria-pressed="true"] {color:#ff54ed}
+@media(max-width:960px) {
+  .equations {gap:7px 0;font-size:15px}
+  .equation-strip {font-size:14px}
+  .equation-strip output,.field-components output {font-size:13px}
+  .equations math {font-size:clamp(15px,2.15vw,18px)}
+  .equation-value,.equations .equation-value output {font-size:13px}
+  .equations small {font-size:12px}
+  .field-components {gap:clamp(9px,1.9vw,19px);align-items:center}
+}
+@media(max-width:760px) {
+  .equation-strip {font-size:13px;gap:4px}
+  .equation-strip output,.field-components output {font-size:12px}
+  .equations small {font-size:11px}
+  #maxwell-math section:last-child math {font-size:clamp(13px,2.04vw,15px)}
+  #maxwell-math .equation-value,#maxwell-math .equation-value output {font-size:12px}
+}
+@media(max-width:640px) and (min-height:481px),(max-width:500px){
+  #maxwell-math {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #maxwell-math section:nth-of-type(3) {border-left:0}
+  #maxwell-math section:nth-of-type(n+3) {border-top:1px solid #123035;padding-top:7px}
+  #maxwell-math section:last-child math {font-size:clamp(14px,4.1vw,16px)}
+  .equations math {font-size:16px}
+  .equations {gap:6px 0;--formula-height:42px}
+  .equations section .equation-value {margin:2px 0}
+  .equation-strip {padding:2px 2% 6px;align-items:center}
+  .equations .equation-caption {font-size:12px;line-height:1.4}
+  .field-components {flex-wrap:wrap;gap:2px 13px;font-size:13px}
+  .field-components::after {content:"";flex-basis:100%;order:-1;height:0}
+  .field-components span {order:-2}
+  .field-components #map-key {order:0;width:auto;text-align:center}
+  #lab #map-toggle {font-size:14px;padding:4px 10px}
+}
+@media(max-width:525px) {
+  .equation-strip {display:grid;grid-template-columns:1fr 1fr;row-gap:6px}
+  .equation-strip span:nth-child(even) {text-align:right}
+  #maxwell-math .equation-strip span:last-child {grid-column:1/-1;text-align:center}
+  .equations section>span {font-size:14px}
+  #cradle-math math {font-size:clamp(12px,3.65vw,16px)}
+  #cradle-math .equation-value,#cradle-math .equation-value output {font-size:clamp(11px,3vw,13px)}
+  #cradle-math small {text-wrap:balance}
+}
+@media(max-width:375px) {
+  .field-components {gap:3px 7px}
+  .equations .equation-strip {padding-inline:1%}
+  #cradle-math small {font-size:10px}
+  #cradle-math section>span {font-size:13px}
+}
+@media(max-height:680px) and (max-width:640px) {
+  .equations small,.equation-caption {display:none}
+  .equations {gap:4px 0;padding:3px 0;margin-bottom:2px}
+  .equations section>span {margin:0}
+  .equations {--formula-height:38px}
+  #maxwell-math section:nth-of-type(n+3) {padding-top:4px}
+}
+@media(max-height:480px) {
+  .equations {gap:3px 0;margin-bottom:0;padding-block:3px}
+  .equations section small,.equation-caption {display:none}
+  .equations section>span {font-size:clamp(12px,2.4vw,14px);margin-bottom:0}
+  .equations {--formula-height:38px}
+  .equations section math {font-size:14px}
+  .equations section .equation-value {margin:0}
+  .equations .equation-strip {display:flex;justify-content:space-around;gap:3px;font-size:12px;padding:0 0 3px}
+  .equations .equation-strip output {font-size:11px}
+  .field-components {gap:6px;font-size:12px}
+  .field-components #map-key {width:auto;min-width:0}
+  #lab #map-toggle {min-height:24px;padding:2px 6px}
+  #maxwell-math section:last-child math {font-size:clamp(11px,2.05vw,15px)}
+  #maxwell-math .equation-value,#maxwell-math .equation-value output {font-size:clamp(11px,2vw,13px)}
+}
+@media(max-width:500px) and (max-height:480px){
+  #maxwell-math .equation-strip {font-size:11px}
+  .field-components {gap:0 6px}
+  #maxwell-math section math {font-size:13px}
+  .equations {--formula-height:33px}
+  .equations section>span {margin:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #choices::before,#lab #choices button {transition:none}
+}
+
+/* Keep playback controls clear of the canvas and the experiment readouts. */
+body[data-state="done"] #sound-controls:not([hidden]) {
+  position:fixed;left:50%;bottom:5%;transform:translate(-50%,50%);
+  display:flex;align-items:center;gap:6px;z-index:5;white-space:nowrap
+}
+body:not([data-state="done"]) #sound-controls {display:none}
+#sound-controls button,#sound-controls a {
+  font:normal 14px CMUNRM,serif;color:#8ec0c4;text-transform:none;letter-spacing:0;
+  padding:0 5px;line-height:min(42px,9vh)
+}
+#sound-controls a {font-size:12px;text-decoration:underline;text-underline-offset:3px}
+#sound-controls button:hover,#sound-controls a:hover {color:cyan}
+#lab #lab-sound {margin-left:auto;min-width:44px;padding:6px;color:cyan}
+#lab #lab-sound svg {display:block;margin:auto}
+#lab #lab-sound:hover {color:magenta}
+#lab-sound[aria-pressed=true] .muted,#lab-sound[aria-pressed=false] .waves {display:none}
+@media(max-width:440px){#lab header #restart {min-width:46px}}

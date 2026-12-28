@@ -1,4 +1,4 @@
-function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingTexture,signaturePaths,centerline){
+function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingTexture,signaturePaths,centerline,signatureScale){
   const $=s=>document.querySelector(s)
   const lab=$('#lab'), choices=$('#choices'), hint=$('#hint')
   const {sin,cos,sqrt,exp,PI,random,hypot,abs}=Math, tau=2*PI
@@ -85,7 +85,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       while(history.length>1&&history[1].t<t-4)history.shift()
       const w=trace.clientWidth,h=trace.clientHeight
       if(!w||!h)return
-      const d=Math.min(2,devicePixelRatio)
+      const d=Math.min(3,devicePixelRatio)
       if(trace.width!==Math.round(w*d)||trace.height!==Math.round(h*d)){
         trace.width=Math.round(w*d);trace.height=Math.round(h*d)
       }
@@ -142,7 +142,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
         b.a=(j-i)*dir>=0?dir*maxAngle*.84:0
         b.v=0
       })
-      hit=null;needsFrame=true
+      hit=null;requestDraw()
     }
     return {
       resize(){fit();lastReading=-Infinity},lift,
@@ -199,7 +199,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
           }
         }
         updateEquations()
-        const home=Math.min(innerWidth/610,innerHeight/355,2.4)/S
+        const home=signatureScale()/S
         const baseline=(innerHeight*.44-Y)/S
         const beam=smooth((intro-.26)/.84)
         const size=2*r-2
@@ -274,7 +274,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     let current=.78,target=.78,phase=0,sliderY,sliderHalf
     fieldControl.value=78
     fieldControl.oninput=()=>{
-      needsFrame=true
+      requestDraw()
       target=Number(fieldControl.value)/100
       if(frozen||reducedMotion.matches){
         current=target
@@ -339,7 +339,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       probeControl.style.left=innerWidth/2+probe.x*S+'px'
       probeControl.style.top=Y+probe.y*S+'px'
       coordinates.value='('+probePoint().map(Math.round).join(', ')+')'
-      needsFrame=true
+      requestDraw()
     }
     probeControl.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0)return
@@ -350,7 +350,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       if(grab&&probeControl.hasPointerCapture(e.pointerId))
         placeProbe((e.clientX-grab.x)/S,(e.clientY-grab.y)/S)
     }
-    probeControl.onlostpointercapture=()=>{grab=null;needsFrame=true}
+    probeControl.onlostpointercapture=()=>{grab=null;requestDraw()}
     probeControl.onkeydown=e=>{
       const step=e.shiftKey?1:10
       const move={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key]
@@ -379,7 +379,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       const on=toggle.getAttribute('aria-pressed')!=='true'
       toggle.setAttribute('aria-pressed',String(on))
       key.hidden=!on
-      needsFrame=true
+      requestDraw()
     }
     function drawContours(amps){
       if(key.hidden||abs(amps)<.01)return
@@ -425,8 +425,9 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       for(const point of points)path.lineTo(...project(point))
       return path
     }
+    // Match the range control's step and give zero a small snap zone.
     const adjust=()=>{
-      fieldControl.value=abs(mouse.x)<9?0:clamp(mouse.x/sliderHalf,-1,1)*100
+      fieldControl.value=abs(mouse.x)<9?0:Math.round(clamp(mouse.x/sliderHalf,-1,1)*100)
       fieldControl.oninput()
     }
     const arrow=new Path2D('M10 0L-7 -3L-4 0L-7 3Z')
@@ -484,7 +485,15 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     }
     mapField()
     fieldControl.oninput()
-    return {resize:mapField,down:adjust,move:adjust,draw(dt){
+    let sliding=false
+    function dragField(){
+      if(sliding)adjust()
+      else placeProbe(mouse.x,mouse.y)
+    }
+    return {resize:mapField,down(){
+      sliding=abs(mouse.y-sliderY)*S<22
+      dragField()
+    },move:dragField,draw(dt){
       current=reducedMotion.matches?target:mix(current,target,1-exp(-dt*response))
       if(abs(current-target)<1e-7)current=target
       if(!reducedMotion.matches||mouse.down)phase+=current*dt
@@ -602,7 +611,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     const speedBin=a=>Math.floor(hypot(a.vx,a.vy,a.vz)/dv)
     function inspect(bin){
       selected=bin
-      needsFrame=true
+      requestDraw()
       plot()
     }
     function pointAt(e){
@@ -653,7 +662,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       }
     }
     function sync(event){
-      needsFrame=true
+      requestDraw()
       const temp=Number(temperature.value)
       if(event?.target===volume)fit()
       else gas.set(Number(count.value),temp)
@@ -1079,298 +1088,10 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
   let lens
   function gravity(){
     lens ||= new SchwarzschildLens()
-    const duration=7.4
-    let age=0,yaw=-.19,pitch=.155,roll=0,coastX=0,coastY=0,press
-    const infall=[]
-    const debris=centerline.map(point=>{
-      const x=point.x*1.46+4*(random()-.5),y=point.y*1.46+19+4*(random()-.5)
-      const r=hypot(x,y),q=random()
-      return {x,y,r,q,a:Math.atan2(y,x),noise:random(),start:1.48+r*.002+q*.38,
-        end:3.25+r*.006+q*1.29,color:x+random()*110-55<0?0:1}
+    return createGravityScene({
+      c,lens,mouse,stars,centerline,reducedMotion,dot,line,glow,list,mix,smooth,clamp,
+      view:()=>({W,S,halfStage,frozen})
     })
-    // The same mass samples drive the signature, the infall and the growing shadow.
-    const dust=['#18f5ff','#ff38fb','#ffffff'].map(color=>{
-      const tile=document.createElement('canvas')
-      tile.width=tile.height=32
-      const g=tile.getContext('2d'),ramp=g.createRadialGradient(16,16,0,16,16,16)
-      ramp.addColorStop(0,'#fff');ramp.addColorStop(.2,color)
-      ramp.addColorStop(.41,color+'99');ramp.addColorStop(1,color+'00')
-      g.fillStyle=ramp;g.fillRect(0,0,32,32)
-      return tile
-    })
-    const arrivals=debris.map(p=>p.end).sort((a,b)=>a-b)
-    function massAt(time){
-      let lo=0,hi=arrivals.length
-      while(lo<hi){
-        const mid=(lo+hi)>>1
-        if(arrivals[mid]<time)lo=mid+1
-        else hi=mid
-      }
-      return lo/arrivals.length
-    }
-    const plate=document.createElement('canvas'),paint=plate.getContext('2d')
-    plate.width=1620;plate.height=1044
-    const resolution=180,steps=384
-    const orbits=list(104,i=>{
-      const u=i/103
-      return {u,r:6+16*u**1.15,light:(.46+.54*random())*(1-u)**1.5,
-        front:new Float32Array(2*steps),rear:new Float32Array(2*steps)}
-    })
-    const arcs=list(920,()=>({
-      orbit:orbits[Math.floor(random()**1.4*orbits.length)],phase:random()*steps,
-      length:3+Math.floor(random()**2*49),energy:random(),fine:random()>.68
-    }))
-    function band(ctx){
-      const grad=ctx.createLinearGradient(-4.5,0,4.5,0)
-      for(const [at,col] of [[0,'#00deff00'],[.17,'#00cfff'],[.32,'#46ffff'],
-         [.47,'#d0ffff'],[.57,'#ffbaff'],[.68,'#ff36fa'],[.84,'#ef00ffbd'],[1,'#6900ff00']])
-        grad.addColorStop(at,col)
-      return grad
-    }
-    let lastPitch=-1,preview=false
-    function optics(){
-      // While tilting, trace every other annulus at preview resolution.
-      // Restore the complete disk as soon as the camera settles.
-      const moving=abs(coastY)>.01&&!frozen&&(mouse.down||!reducedMotion.matches)
-      if(moving===preview&&abs(pitch-lastPitch)<(moving?.006:.001))return
-      if(moving!==preview){
-        preview=moving
-        plate.width=preview?810:1620
-        plate.height=preview?522:1044
-      }
-      lastPitch=pitch
-      const si=sin(pitch),co=cos(pitch)
-      const angles=list(steps,i=>{
-        const a=tau*i/steps,x=cos(a),y=si*sin(a),z=co*sin(a)
-        const projected=hypot(x,y)
-        return {x:x/projected,y:y/projected,phi:Math.atan2(projected,z)}
-      })
-      const scale=preview?resolution/2:resolution
-      paint.setTransform(scale,0,0,scale,plate.width/2,plate.height/2)
-      paint.clearRect(-4.5,-2.9,9,5.8)
-      paint.globalCompositeOperation='lighter'
-      const color=band(paint)
-      // Trace the direct and once-wrapped images of each physical annulus.
-      for(const orbit of orbits){
-        for(let j=0;j<steps;j++){
-          const {x,y,phi}=angles[j]
-          const b=lens.impact(orbit.r,phi)/SchwarzschildLens.critical
-          const other=-lens.impact(orbit.r,tau-phi)/SchwarzschildLens.critical
-          orbit.front[j*2]=x*b;orbit.front[j*2+1]=y*b
-          orbit.rear[j*2]=x*other;orbit.rear[j*2+1]=y*other
-        }
-      }
-      for(const key of ['rear','front']){
-        paint.fillStyle=paint.strokeStyle=color
-        let prev
-        for(let i=0;i<orbits.length;i+=preview?2:1){
-          const orbit=orbits[i]
-          const path=new Path2D(),xy=orbit[key]
-          for(let j=0;j<steps;j++)path.lineTo(xy[2*j],xy[2*j+1])
-          path.closePath()
-          const direct=key==='front'
-          if(prev){
-            const strip=new Path2D(path)
-            strip.addPath(prev)
-            paint.globalAlpha=orbit.light*(direct?.45:.22)
-            paint.fill(strip,'evenodd')
-          }
-          paint.globalAlpha=orbit.light*(direct?.22:.068)
-          paint.lineWidth=direct?.008:.005
-          paint.stroke(path)
-          prev=path
-        }
-      }
-      // Bloom is computed only when the observer changes inclination.
-      paint.globalAlpha=.58;paint.filter=preview?'blur(4px)':'blur(9px)'
-      paint.setTransform(1,0,0,1,0,0)
-      paint.drawImage(plate,0,0)
-      paint.filter=preview?'blur(13px)':'blur(26px)';paint.globalAlpha=.32
-      paint.drawImage(plate,0,0)
-      paint.filter='none';paint.globalAlpha=1
-    }
-    function disk(radius){
-      optics()
-      c.save();c.rotate(yaw);c.scale(radius,radius)
-      const grad=band(c)
-      const soft=c.createRadialGradient(0,0,.98,0,0,2.8)
-      soft.addColorStop(0,'#000');soft.addColorStop(.3,'#000c');soft.addColorStop(1,'#0000')
-      dot(0,0,2.8,soft)
-      dot(0,0,1,'#000')
-      c.globalCompositeOperation='lighter'
-      const halo=c.createRadialGradient(0,0,.94,0,0,1.24)
-      halo.addColorStop(0,'#9982ff00');halo.addColorStop(.17,'#c29dff48')
-      halo.addColorStop(.2,'#e7ffffc0');halo.addColorStop(.23,'#ceaeff4a')
-      halo.addColorStop(.4,'#9795ff20');halo.addColorStop(1,'#457bff00')
-      dot(0,0,1.24,halo)
-      c.strokeStyle=grad;c.lineWidth=.009;c.beginPath();c.arc(0,0,1,0,tau);c.stroke()
-      c.drawImage(plate,-4.5,-2.9,9,5.8)
-      // Differential Keplerian rotation is measured in the emitter's azimuth,
-      // so features move through both lensed images of the same orbit.
-      c.lineCap='round'
-      for(let i=0;i<arcs.length;i+=preview?2:1){
-        const {orbit,phase,length,energy,fine}=arcs[i]
-        const j0=phase+steps*(age*.38*(6/orbit.r)**1.5+roll)
-        const start=Math.floor(j0),frac=j0-start
-        const exposure=orbit.light*(.12+.76*energy)
-        c.strokeStyle=fine?'#fff':grad
-        for(let image=0;image<2;image++){
-          if(image&&i%3!==0)continue
-          const path=image?orbit.rear:orbit.front
-          c.lineWidth=(fine?.0035:.009)*(image?.56:1)
-          c.globalAlpha=exposure*(image?.35:1)*(fine?.96:.76)
-          c.beginPath()
-          for(let k=0;k<=length;k++){
-            const j=((start+k)%steps+steps)%steps
-            const next=(j+1)%steps
-            c.lineTo(mix(path[2*j],path[2*next],frac),mix(path[2*j+1],path[2*next+1],frac))
-          }
-          c.stroke()
-        }
-      }
-      c.restore()
-    }
-    // A sparse 4-D reference lattice. The projected grid is illustrative,
-    // independent of the Schwarzschild light paths used for the disk.
-    function spacetime(radius,mass){
-      const base=Math.min(W*.157,halfStage*.235)
-      const ca=cos(yaw*.68),sa=sin(yaw*.68)
-      const cw=cos(.18+roll*.36),sw=sin(.18+roll*.36)
-      const cp=cos(pitch),sp=sin(pitch)
-      const bend=radius*radius*1.22
-      const grid=c.createLinearGradient(0,-halfStage,0,halfStage)
-      grid.addColorStop(0,'#00ffff00');grid.addColorStop(.23,'#00e6fa')
-      grid.addColorStop(.77,'#00e6fa');grid.addColorStop(1,'#00ffff00')
-      function project(x,y,z,w,first){
-        const v=x*cw-w*sw,u=x*sw+w*cw
-        const h=y*cp-z*sp,d=z*cp+y*sp
-        const scale=base/Math.max(.46,1+.078*d+.058*u)
-        const px=((v+.33*z)*ca-(h+.35*w)*sa)*scale
-        const py=((h+.35*w)*ca+(v+.33*z)*sa)*scale
-        const k=1+bend/(px*px+py*py+.4*bend+1)
-        if(first)c.moveTo(px*k,py*k)
-        else c.lineTo(px*k,py*k)
-      }
-      const reach=Math.ceil(Math.max(W,halfStage)/base)+5
-      c.save()
-      for(const [z,w,light] of [[2,1.6,.055],[2,0,.085],[0,0,.28]]){
-        c.beginPath()
-        for(let j=-reach;j<=reach;j++){
-          const offset=j+.5
-          for(let axis=0;axis<2;axis++){
-            for(let i=-reach*6;i<=reach*6;i++){
-              const k=i/6
-              project(axis?k:offset,axis?offset:k,z,w,i===-reach*6)
-            }
-          }
-        }
-        c.globalAlpha=light*(.56+.44*mass)
-        c.strokeStyle=grid;c.lineWidth=.86/S;c.stroke()
-      }
-      for(const alongTime of [false,true]){
-        c.beginPath()
-        for(let x=-8.5;x<=8.5;x+=2)for(let y=-8.5;y<=8.5;y+=2){
-          for(let k=0;k<=8;k++)project(x,y,alongTime?2:k/4,alongTime?k/5:0,k===0)
-        }
-        c.strokeStyle=alongTime?'#f0f':grid;c.lineWidth=.85/S
-        c.globalAlpha=.09+.075*mass;c.stroke()
-      }
-      c.restore()
-    }
-    function infallFrame(age,radius){
-      const scale=Math.min(W/425,halfStage/182)
-      c.save();c.globalCompositeOperation='lighter'
-      c.lineCap='round'
-      for(const p of debris){
-        if(age>=p.end)continue
-        const u=clamp((age-p.start)/(p.end-p.start))
-        const pull=u*u,rot=pull*(2.6+p.q*2.9+.65*sin(2*p.a))
-        const angle=p.a+rot
-        const jitter=sin(PI*u)*p.noise
-        const distance=scale*(p.r*(1-pull)+jitter*30)
-        const x=distance*cos(angle),y=distance*sin(angle)*(1-.4*pull)
-        if(x*x+y*y<radius*radius)continue
-        const r=(1.24+1.88*p.noise)*Math.max(.69,.92/S)*(.92+.13*cos(age*3+p.a*10))
-        const opacity=smooth((p.end-age)/.3)
-        c.globalAlpha=(.35+.58*p.q)*opacity
-        const hot=p.noise>.93
-        if(u>.17){
-          const arc=.022*rot
-          const back=distance+scale*.013*p.r*u
-          line(x,y,back*cos(angle-arc),back*sin(angle-arc)*(1-.4*pull),hot?'#ffffffad':p.color?'#ff29f7bd':'#36fcffbd',r*.52)
-        }
-        c.drawImage(dust[hot?2:p.color],x-r,y-r,2*r,2*r)
-      }
-      c.restore()
-    }
-    function kick(){
-      if(age<duration-.6||frozen)return
-      const r=hypot(mouse.x,mouse.y)
-      if(r<size())return
-      const a=Math.atan2(mouse.y,mouse.x)
-      for(let i=0;i<28;i++)infall.push({r:r*(.97+.06*random()),a:a+.075*(random()-.5),v:.72+random()*.46})
-      if(infall.length>168)infall.splice(0,28)
-    }
-    function matter(dt,radius){
-      c.save()
-      for(let i=infall.length-1;i>=0;i--){
-        const p=infall[i],f=dt*p.v,k=(radius/p.r)**1.5
-        p.r-=f*radius*(.61+1.25*k)
-        p.a+=f*(.55+4.5*k)
-        if(p.r<radius){infall.splice(i,1);continue}
-        c.globalAlpha=.74*smooth((p.r-radius)/15)
-        c.strokeStyle=i%3?'#00ffff':'#ff00ff';c.lineWidth=1/S
-        c.beginPath();c.arc(0,0,p.r,p.a-.07*k,p.a);c.stroke()
-        dot(p.r*cos(p.a),p.r*sin(p.a),1.15/S,'#fff')
-      }
-      c.restore()
-    }
-    function size(){return Math.min(W*.245,halfStage*.385,180)}
-    return {
-      down(){press={x:mouse.x,y:mouse.y};coastX=coastY=0},
-      move(){
-        if(press&&hypot(mouse.x-press.x,mouse.y-press.y)*S<4)return
-        press=null
-        coastX=mouse.dx*.042;coastY=mouse.dy*.024
-        yaw+=mouse.dx*.005
-        pitch=clamp(pitch+mouse.dy*.002,.067,.51)
-        roll+=mouse.dx*.0016
-      },
-      up(e){if(press&&e.type==='pointerup')kick();press=null},
-      draw(dt){
-        if(!mouse.down&&!reducedMotion.matches){
-          yaw+=coastX*dt;pitch=clamp(pitch+coastY*dt,.067,.51)
-        }
-        coastX*=exp(-dt*5);coastY*=exp(-dt*5)
-        age+=dt
-        const mass=massAt(age),radius=size()*mass
-        c.save()
-        c.beginPath();c.rect(-W,-halfStage,W*2,2*halfStage);c.clip()
-        c.fillStyle='#b5fcff'
-        for(const [x,y,r,o] of stars){
-          const px=x*W+18*sin(yaw+o),py=y*halfStage+11*sin(pitch+o)
-          const d2=px*px+py*py
-          const k=1+1.65*radius*radius/(d2+radius*radius+1)
-          c.globalAlpha=(.23+.17*sin(o+age*.77))*smooth((halfStage-abs(py))*S/40)
-          c.fillRect(px*k,py*k,r/S,r/S)
-        }
-        c.globalAlpha=1
-        spacetime(radius,mass)
-        // The core brightens only as the innermost strokes reach the centre.
-        const spark=smooth((age-2.34)/1.12)*(1-smooth((age-3.58)/1.09))
-        if(spark>0){
-          c.save();c.globalCompositeOperation='lighter'
-          glow(0,0,130*spark,'#d344ff',.6*spark)
-          glow(0,0,58*spark,'#64ffff',spark)
-          glow(0,0,29*spark,'#ffffff',spark)
-          c.restore()
-        }
-        if(age<duration)infallFrame(age,radius)
-        if(radius>1)disk(radius)
-        if(infall.length)matter(dt,radius)
-        c.restore()
-      }
-    }
   }
   const flight=$('#flight'),launch=$('#launch'),timeline=$('#timeline'),lanes=$('#fleet')
   const fleet=Array.from('Tahesin',(name,i)=>{
@@ -1479,6 +1200,8 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     }
     launch.onclick=()=>{
       running=!running
+      last=performance.now()
+      if(running)requestDraw()
       sync()
     }
     timeline.oninput=()=>{years=Number(timeline.value);running=false;sync()}
@@ -1498,28 +1221,47 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     })
     measure()
     sync()
-    return {resume(){measure();sync()},resize(){measure();scale()},draw(dt){
+    return {get running(){return running},resume(){measure();sync()},resize(){measure();scale()},draw(dt){
       if(!running)return
       years+=dt*.72
       sync()
     }}
   }
   const catalog=[
-    ['Cradle','Newton’s cradle','#ffcf8c','',cradle],
-    ['Current','Magnetic field','#72eaff','',field],
-    ['Gas','Kinetic theory of gases','#00ffff','',gasScene],
+    ['Cradle','Newton’s cradle','#ffcf8c','Pull a letter and release it.',cradle],
+    ['Current','Magnetic field','#72eaff','Drag the probe or tap to move it.',field],
+    ['Gas','Kinetic theory of gases','#00ffff','Drag to scatter the atoms. Tap to regroup.',gasScene],
     ['Cat','Tuxedo cat','#ffc58a','',cat],
-    ['Gravity','Black hole','#fdb687','',gravity],
+    ['Gravity','Black hole','#fdb687','Drag to tilt. Tap outside the ring to add matter.',gravity],
     ['Time','Time dilation','#b2c6ff','Set each speed as a percentage of light speed, then launch.',clocks]
   ]
+  const tip=$('#gesture-tip')
+  function dismissTip(){tip.hidden=true}
+  canvas.addEventListener('pointerdown',dismissTip)
+  probeControl.addEventListener('pointerdown',dismissTip)
+  fieldControl.addEventListener('input',dismissTip)
+  let normalWidth,normalHeight
+  function sizeGravityCanvas(entering){
+    if(entering){
+      normalWidth=canvas.width;normalHeight=canvas.height
+      const d=Math.min(devicePixelRatio,2)
+      canvas.width=Math.round(innerWidth*d)
+      canvas.height=Math.round(innerHeight*d)
+    }else if(normalWidth){
+      canvas.width=normalWidth;canvas.height=normalHeight
+      normalWidth=normalHeight=0
+    }
+  }
   function resize(){
-    needsFrame=true
+    requestDraw()
     const cols=Number(getComputedStyle(choices).getPropertyValue('--cols'))||6
     choices.style.setProperty('--column',index%cols)
     choices.style.setProperty('--row',Math.floor(index/cols))
     D=canvas.width/innerWidth
     const top=lab.querySelector('header').getBoundingClientRect().bottom
     const bottom=lab.querySelector('footer').getBoundingClientRect().top
+    tip.style.top=top+(index===2?-7:3)+'px'
+    tip.style.visibility=bottom-top<225?'hidden':'visible'
     if(index===5){
       lanes.style.top=top+'px'
       lanes.style.height=Math.max(0,bottom-top)+'px'
@@ -1535,11 +1277,15 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
   // Leaving a scene freezes its local clock. Only Reset rebuilds it.
   const hold=$('#hold')
   const paused=new Map()
-  let frozen=false,needsFrame=true
+  let frozen=false
+  function requestDraw(){
+    if(active&&!frame)frame=requestAnimationFrame(animate)
+  }
   function setFrozen(on){
-    frozen=on;needsFrame=true
+    frozen=on;requestDraw()
     last=performance.now()
     hold.textContent=on?'Play':'Pause'
+    hold.title=hold.textContent+' (Space)'
     hold.setAttribute('aria-label',(on?'Play ':'Pause ')+catalog[index][1])
   }
   hold.onclick=()=>setFrozen(!frozen)
@@ -1549,6 +1295,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       if(mouse.down)scene.up?.({type:'pointercancel'})
       paused.set(index,{scene,t,frozen,width:innerWidth,height:innerHeight})
     }
+    if(reset)scene.dispose?.()
     const saved=reset?null:paused.get(i)
     paused.delete(i)
     fromName=entering && !location.hash.startsWith('#experiment-')
@@ -1560,14 +1307,21 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       still.style.pointerEvents='none'
       still.setAttribute('aria-hidden','true')
       canvas.after(still)
-      still.animate([{opacity:1},{opacity:0}],{duration:320,easing:'ease-in-out'}).onfinish=()=>still.remove()
-      for(const el of [hint]){
-        el.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:360,easing:'ease-out'})
-      }
+      still.animate([{opacity:1},{opacity:0}],{duration:420,easing:'ease-in-out'}).onfinish=()=>still.remove()
+    }
+    const footer=lab.querySelector('footer')
+    for(const effect of footer.getAnimations())effect.cancel()
+    if(!reducedMotion.matches){
+      // Keep the lower lettering visible while it lifts into the cradle.
+      if(fromName)footer.animate([{opacity:0},{opacity:1}],{delay:430,duration:540,fill:'backwards'})
+      else hint.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:360,easing:'ease-out'})
     }
     if(location.hash.startsWith('#experiment-')&&!entering){
       try{history.replaceState(history.state,'','#experiment-'+(i+1))}catch{}
     }
+    if(index===4)sizeGravityCanvas(false)
+    if(i===4)sizeGravityCanvas(true)
+    if(i===5){c.save();c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);c.restore()}
     index=i;lab.dataset.scene=i;lanes.hidden=flight.hidden=i!==5
     pendulums.hidden=i!==0
     probeControl.hidden=fieldControl.hidden=i!==1
@@ -1579,6 +1333,15 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     setFrozen(!hold.hidden&&(saved?.frozen??(reducedMotion.matches&&i>=2)))
     const [,title,color,instructions,make]=catalog[i]
     $('#scene-title').textContent=title
+    $('#restart').title='Reset '+title
+    $('#restart').setAttribute('aria-label','Reset '+title)
+    tip.hidden=(i>2&&i!==4)||!!saved||reducedMotion.matches
+    for(const effect of tip.getAnimations())effect.cancel()
+    if(!tip.hidden){
+      tip.textContent=instructions
+      tip.animate([{opacity:0},{opacity:1,offset:.09},{opacity:1,offset:.85},{opacity:0}],
+        {duration:4500,delay:i===0?1450:420,fill:'both'}).onfinish=dismissTip
+    }
     accent=color;lab.style.setProperty('--accent',color)
     lab.setAttribute('aria-label',title);hint.textContent=instructions
     Array.from(choices.children).forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)))
@@ -1599,20 +1362,20 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     button.type='button'
     button.textContent=label
     button.setAttribute('aria-keyshortcuts',String(i+1))
+    button.title=catalog[i][1]+' ('+(i+1)+')'
     button.onclick=()=>{if(i!==index)select(i)}
     choices.append(button)
   })
+  // Idle and paused scenes wake on input, resize or a scene change.
   function animate(now){
+    frame=0
     if(!active)return
-    if((frozen||index===5)&&!needsFrame){
-      if(index===5){
-        const dt=clamp((now-last)/1000,0,.25)
-        last=now;scene.draw(dt)
-      }
-      frame=requestAnimationFrame(animate)
+    if(index===5){
+      scene.draw(clamp((now-last)/1000,0,.25))
+      last=now
+      if(scene.running)requestDraw()
       return
     }
-    needsFrame=false
     const dt=frozen?0:clamp((now-last)/1000,0,.05)
     last=now;t+=dt
     c.save()
@@ -1621,12 +1384,12 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     c.fillStyle='#000';c.fillRect(-W,-H,W*3,H*2)
     scene.draw(dt);c.restore()
     mouse.dx*=.72;mouse.dy*=.72
-    frame=requestAnimationFrame(animate)
+    if(!frozen)requestDraw()
   }
   function pointer(e){
     const x=(e.clientX-innerWidth/2)/S,y=(e.clientY-Y)/S
     mouse.dx=clamp(x-mouse.x,-30,30);mouse.dy=clamp(y-mouse.y,-30,30)
-    mouse.x=x;mouse.y=y;needsFrame=true
+    mouse.x=x;mouse.y=y;requestDraw()
   }
   canvas.onpointerdown=e=>{
     if(!active||!e.isPrimary||e.button!==0)return
@@ -1640,7 +1403,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     else if(scene.hover){pointer(e);scene.hover()}
   }
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
-    if(active&&mouse.down&&e.isPrimary){mouse.down=false;needsFrame=true;scene.up?.(e)}
+    if(active&&mouse.down&&e.isPrimary){mouse.down=false;requestDraw();scene.up?.(e)}
   }
   $('#leave').onclick=exit
   $('#restart').onclick=()=>{
@@ -1682,11 +1445,14 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     }
   })
   return {
-    start(number=0){active=true;lab.hidden=false;select(number,true);frame=requestAnimationFrame(animate)},
+    start(number=0){active=true;lab.hidden=false;select(number,true);requestDraw()},
     stop(){
-      paused.clear();active=false;cancelAnimationFrame(frame);lab.hidden=true;mouse.down=false
+      if(index===4)sizeGravityCanvas(false)
+      scene.dispose?.()
+      for(const saved of paused.values())saved.scene.dispose?.()
+      paused.clear();active=false;cancelAnimationFrame(frame);frame=0;lab.hidden=true;mouse.down=false
       canvas.parentElement.querySelector('.scene-fade')?.remove()
     },
-    resize(){resize();scene.resize?.()}
+    resize(){if(index===4)sizeGravityCanvas(true);resize();scene.resize?.()}
   }
 }
