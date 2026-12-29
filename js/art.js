@@ -2,6 +2,7 @@
   const get = id => document.getElementById(id)
   const viewer = get('viewer'), media = get('media'), download = get('download')
   const gallery = get('gallery'), gravity = get('gravity')
+  const filters=get('filters'),formats=get('media-filters')
   let current, playground, kind="all", gesture, zoomed=false, galleryY=0
   let files = window.localArt?.['./gallery.json'] || []
   if(location.protocol !== 'file:'){
@@ -13,14 +14,17 @@
   const sites=(window.artWebsites||[]).filter(site=>site.title && /^https?:\/\//i.test(site.url))
     .map(site=>({...site,type:'website'}))
   const title = file => file.title || file.name.replace(/\.[^.]+$/,'').replace(/_?(\d+)$/,' $1')
+  let category='all'
   function mode(orbit){
     if(orbit&&!gallery.hidden)galleryY=window.scrollY
     gallery.hidden=orbit
     gravity.hidden=!orbit
     if(orbit){
+      get('tools').append(filters)
       playground ||= createPlayground([...files,...sites],preview)
       playground.show()
     }else{
+      formats.before(filters)
       window.scrollTo(0,galleryY)
     }
   }
@@ -114,13 +118,29 @@
     }else if(!zoomed&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1)
   }
   media.onpointercancel=media.onlostpointercapture=()=>{gesture=null}
-  for(const button of get('filters').children)button.onclick=()=>{
-    kind=button.dataset.kind
-    for(const option of get('filters').children)option.setAttribute('aria-pressed',String(option===button))
+  function filterGallery(){
+    const digital=category==='digital'
+    const projects=category!=='all'&&!digital
+    formats.hidden=!digital
+    for(const option of formats.children)option.setAttribute('aria-pressed',String(option.dataset.kind===kind))
     for(const tile of get('grid').children)tile.hidden=kind!=='all'&&tile.dataset.kind!==kind
-    get('grid').hidden=kind==='website'
-    gallery.querySelector('h2').hidden=kind!=='all'
-    gallery.querySelector('.web-links').hidden=!['website','all'].includes(kind)
+    get('grid').hidden=projects
+    gallery.querySelector('h2').hidden=category!=='all'
+    gallery.querySelector('.web-links').hidden=digital
+    for(const link of gallery.querySelectorAll('.web-links a'))link.hidden=projects&&link.dataset.category!==category
+  }
+  for(const button of formats.children)button.onclick=()=>{
+    kind=button.dataset.kind
+    filterGallery()
+  }
+  for(const button of filters.children)button.onclick=()=>{
+    category=button.dataset.category
+    kind='all'
+    for(const option of filters.children)option.setAttribute('aria-pressed',String(option===button))
+    get('guide').textContent=category==='game'||category==='website'
+      ? 'Drag into orbit · Tap to open' : 'Drag into orbit · Tap to preview'
+    filterGallery()
+    playground.filter(category)
   }
   get('previous').onclick=()=>step(-1)
   get('following').onclick=()=>step(1)
@@ -158,10 +178,14 @@
   }
   for(const site of sites){
     const link=document.createElement('a')
+    link.dataset.category=site.category
     link.href=site.url
     link.target='_blank'
     link.rel='noopener noreferrer'
-    link.textContent=site.title+' ↗'
+    const icon=new Image()
+    icon.src=site.icon
+    icon.alt=''
+    link.append(icon,site.title+' ↗︎')
     document.querySelector('.web-links').append(link)
   }
   mode(true)

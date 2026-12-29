@@ -119,21 +119,16 @@ function createPlayground(files,preview){
     const tile=document.createElement('button')
     tile.className='piece'
     const title=file.title||file.name
+    const img=new Image()
+    img.loading='lazy';img.decoding='async'
+    img.src=file.icon||file.thumbnail||file.poster||file.web;img.alt=title;img.draggable=false
     if(file.type==='website'){
-      const card=document.createElement('strong')
-      card.className='web-card'
-      card.textContent=title
+      tile.classList.add('project')
       tile.setAttribute('aria-label','Open '+title+' in a new tab')
-      tile.append(card)
-    }else{
-      const img=new Image()
-      img.loading='lazy';img.decoding='async'
-      img.src=file.thumbnail||file.poster||file.web;img.alt=title;img.draggable=false
-      tile.append(img)
     }
-    tile.append(document.createElement('span'));pool.append(tile)
+    tile.append(img,document.createElement('span'));pool.append(tile)
     const el=tile.cloneNode(true)
-    const b={el,tile,title,m:10+(i*23)%87,x:0,y:0,vx:0,vy:0,trail:[],color:['#00ffff','#ff00ff'][i%2]}
+    const b={el,tile,title,category:file.category||'digital',m:10+(i*23)%87,x:0,y:0,vx:0,vy:0,trail:[],color:['#00ffff','#ff00ff'][i%2]}
     items.push(b)
     for(const target of [tile,el]){
       target.onpointerdown=e=>{if(e.isPrimary){b.skip=false;start(e,b,target===tile)}}
@@ -156,7 +151,8 @@ function createPlayground(files,preview){
   function kick(system,dt){
     for(let i=0;i<system.length;i++)for(let j=0;j<i;j++){
       const a=system[i],b=system[j],x=b.x-a.x,y=b.y-a.y
-      const f=G*dt/(x*x+y*y+(scale*.02)**2)**1.5
+      const d2=x*x+y*y+(scale*.02)**2
+      const f=G*dt/(d2*Math.sqrt(d2))
       a.vx+=x*f*b.m;a.vy+=y*f*b.m;b.vx-=x*f*a.m;b.vy-=y*f*a.m
     }
   }
@@ -166,7 +162,7 @@ function createPlayground(files,preview){
     for(let i=0;i<system.length;i++){
       const a=system[i]
       for(let j=0;j<i;j++){
-        const b=system[j],dx=b.x-a.x,dy=b.y-a.y,r=Math.hypot(dx,dy)
+        const b=system[j],dx=b.x-a.x,dy=b.y-a.y,r=Math.sqrt(dx*dx+dy*dy)
         const overlap=a.r+b.r-r
         if(overlap<=0)continue
         const nx=r?dx/r:1,ny=r?dy/r:0,u=a.m/(a.m+b.m),v=1-u
@@ -221,14 +217,18 @@ function createPlayground(files,preview){
   }
   // Contours of the softened gravitational potential. Sample in screen space
   // and interpolate the crossing of each level along a cell's four edges.
-  let grid
+  const levels=Array.from({length:15},(_,k)=>.72*1.18**k)
+  let grid,band
   function contours(){
     const sources=drag?.moved&&!drag.active?[...bodies,drag.b]:bodies
     if(!sources.length)return
     const total=sources.reduce((sum,b)=>sum+b.m,0)
     const pitch=Math.max(8,Math.ceil(Math.max(width,height)/102))
     const cols=Math.ceil(width/pitch)+1,rows=Math.ceil(height/pitch)+1
-    if(grid?.length!==rows*cols)grid=new Float32Array(rows*cols)
+    if(grid?.length!==rows*cols){
+      grid=new Float32Array(rows*cols)
+      band=new Uint8Array(rows*cols)
+    }
     const soft=(scale*.02)**2
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       let value=0
@@ -236,35 +236,45 @@ function createPlayground(files,preview){
         const dx=i*pitch-body.x,dy=j*pitch-body.y
         value+=body.m/Math.sqrt(dx*dx+dy*dy+soft)
       }
-      grid[i+j*cols]=scale*value/total
+      const n=i+j*cols
+      grid[n]=scale*value/total
+      let k=0
+      while(k<levels.length && grid[n]>=levels[k])k++
+      band[n]=k
+    }
+    // Visit a cell once. Only levels between its lowest and highest
+    // corners can cross it. Two paths share all fifteen levels' strokes.
+    const major=new Path2D(),minor=new Path2D()
+    for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
+      const n=j*cols+i,A=band[n],B=band[n+1],C=band[n+1+cols],D=band[n+cols]
+      if(A===B&&B===C&&C===D)continue
+      const x=i*pitch,y=j*pitch,a=grid[n],b=grid[n+1],c=grid[n+1+cols],d=grid[n+cols]
+      const end=Math.max(A,B,C,D)
+      for(let k=Math.min(A,B,C,D);k<end;k++){
+        const level=levels[k],path=k%3?minor:major
+        const top=(A>k)!==(B>k),right=(B>k)!==(C>k),bottom=(C>k)!==(D>k)
+        if(top)path.moveTo(x+pitch*(level-a)/(b-a),y)
+        if(right){
+          const py=y+pitch*(level-b)/(c-b)
+          if(top)path.lineTo(x+pitch,py)
+          else path.moveTo(x+pitch,py)
+        }
+        if(bottom){
+          const px=x+pitch*(level-d)/(c-d)
+          if(top===right)path.moveTo(px,y+pitch)
+          else path.lineTo(px,y+pitch)
+        }
+        if((D>k)!==(A>k))path.lineTo(x,y+pitch*(level-a)/(d-a))
+      }
     }
     ctx.save()
     const tint=ctx.createLinearGradient(width*.14,0,width*.86,height)
     tint.addColorStop(0,'#00ffff');tint.addColorStop(.48,'#56acff');tint.addColorStop(1,'#ff00ff')
     ctx.strokeStyle=tint
-    for(let k=0;k<15;k++){
-      const level=.72*1.18**k
-      ctx.globalAlpha=(drag?.moved ? .40 : .24)*(k%3 ? .64 : 1)
-      ctx.lineWidth=k%3?.85:1.2
-      ctx.beginPath()
-      for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
-        const n=j*cols+i,a=grid[n],b=grid[n+1],c=grid[n+1+cols],d=grid[n+cols]
-        const A=a>=level,B=b>=level,C=c>=level,D=d>=level
-        if(A===B&&B===C&&C===D)continue
-        const x=i*pitch,y=j*pitch
-        let line=false
-        const edge=(px,py)=>{
-          if(line)ctx.lineTo(px,py)
-          else ctx.moveTo(px,py)
-          line=!line
-        }
-        if(A!==B)edge(x+pitch*(level-a)/(b-a),y)
-        if(B!==C)edge(x+pitch,y+pitch*(level-b)/(c-b))
-        if(C!==D)edge(x+pitch*(level-d)/(c-d),y+pitch)
-        if(D!==A)edge(x,y+pitch*(level-a)/(d-a))
-      }
-      ctx.stroke()
-    }
+    ctx.globalAlpha=drag?.moved ? .40 : .24
+    ctx.lineWidth=1.2;ctx.stroke(major)
+    ctx.globalAlpha*=.64
+    ctx.lineWidth=.85;ctx.stroke(minor)
     ctx.restore()
   }
   function draw(){
@@ -281,11 +291,11 @@ function createPlayground(files,preview){
         const k=j/points.length
         ctx.globalAlpha=.09+.84*k*k
         ctx.lineWidth=.85+k
-        ctx.beginPath();ctx.moveTo(...points[j-1])
-        for(let n=j;n<Math.min(points.length,j+8);n++)ctx.lineTo(...points[n])
+        ctx.beginPath();ctx.moveTo(points[j-1][0],points[j-1][1])
+        for(let n=j;n<Math.min(points.length,j+8);n++)ctx.lineTo(points[n][0],points[n][1])
         ctx.stroke()
         if(j%32===1){
-          ctx.beginPath();ctx.arc(...points[j],1.9,0,2*Math.PI);ctx.fill()
+          ctx.beginPath();ctx.arc(points[j][0],points[j][1],1.9,0,2*Math.PI);ctx.fill()
         }
       }
     }
@@ -306,9 +316,15 @@ function createPlayground(files,preview){
   function sync(){pause.textContent=paused?'Play':'Pause'}
   reduced.onchange=()=>{if(reduced.matches){paused=true;sync()}}
   pause.onclick=()=>{paused=!paused;sync();resume()}
+  function syncShelf(){
+    if(!pool.clientWidth)return
+    get('prev').disabled=get('next').disabled=pool.scrollWidth<=pool.clientWidth+1
+  }
+  new ResizeObserver(syncShelf).observe(pool)
   for(const [id,dir] of [['prev',-1],['next',1]])get(id).onclick=()=>{
     const end=pool.scrollWidth-pool.clientWidth
-    const stride=items.length>1?items[1].tile.offsetLeft-items[0].tile.offsetLeft:0
+    const visible=pool.querySelectorAll('.piece:not([hidden])')
+    const stride=visible.length>1?visible[1].offsetLeft-visible[0].offsetLeft:0
     if(!stride||end<=0)return
     const page=Math.max(1,Math.floor(pool.clientWidth/stride))*stride
     let left=pool.scrollLeft+dir*page
@@ -356,7 +372,12 @@ function createPlayground(files,preview){
   new ResizeObserver(resize).observe(space)
   resume()
   return {
-    show(){resize();resume()},
+    show(){resize();syncShelf();resume()},
+    filter(category){
+      for(const b of items)b.tile.hidden=category!=='all'&&category!==b.category
+      pool.scrollTo({left:0,behavior:'instant'})
+      syncShelf()
+    },
     add(i){
       place(items[i],width/2+Math.cos(i)*scale*.27,height/2+Math.sin(i)*scale*.27)
       invalidate()

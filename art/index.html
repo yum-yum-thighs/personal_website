@@ -12,30 +12,44 @@
     <meta name="description" content="Explore Tahesin’s digital art, short films and websites. Drag a piece into the gravity playground or open the gallery.">
     <meta name="theme-color" content="#000000">
     <title>Art · Tahesin</title>
-    <link rel="stylesheet" href="style.css?v=ink-2">
+    <link rel="stylesheet" href="style.css?v=ink-4">
 </head>
 
 <body>
     <a class="back" href="../index.html">← back</a>
+    <audio id="background-audio" src="../js/background-audio.webm?v=loop" preload="none" loop></audio>
+    <button id="lab-sound" hidden type="button" aria-label="Play background music" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+        <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.3 9.3 0 0 1 0 13"/>
+        <path class="muted" d="m16 10 5 5m0-5-5 5"/>
+      </svg>
+    </button>
     <main>
     <section id="gallery" hidden aria-label="Artwork">
       <button id="orbit-mode">Orbit</button>
       <h1>Gallery</h1>
-      <div id="filters" role="group" aria-label="Show artwork">
-        <button data-kind="all" aria-pressed="true">All</button>
-        <button data-kind="image" aria-pressed="false">Images</button>
-        <button data-kind="video" aria-pressed="false">Films</button>
-        <button data-kind="website" aria-pressed="false">Websites &amp; games</button>
+      <div id="media-filters" hidden role="group" aria-label="Digital work format">
+        <button data-kind="all" aria-pressed="true">Both</button>
+        <button data-kind="image" aria-pressed="false">Artwork</button>
+        <button data-kind="video" aria-pressed="false">Video edits</button>
       </div>
       <div id="grid"></div>
       <h2>Websites &amp; games</h2>
       <div class="web-links"></div>
+      <footer>Music · <a href="https://commons.wikimedia.org/wiki/File:Lo-Fi_Space_Ambient_Drone_Music_-_1_Hour.webm" target="_blank" rel="noopener noreferrer">Forgotten Dawn</a> · Three-minute loop, trimmed and crossfaded · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></footer>
     </section>
     <section id="gravity" aria-label="Gravity playground">
         <header><button id="gallery-mode">Gallery</button><button id="pause">Pause</button><button id="clear">Clear</button></header>
         <div id="space"><canvas aria-hidden="true"></canvas><div id="objects"></div></div>
         <div id="tools">
-            <span id="guide">Drag artwork into orbit · Tap to preview</span>
+            <span id="guide">Drag into orbit · Tap to preview</span>
+            <div id="filters" role="group" aria-label="Category">
+              <button data-category="all" aria-pressed="true">All</button>
+              <button data-category="digital" aria-pressed="false">Digital work</button>
+              <button data-category="game" aria-pressed="false">Games</button>
+              <button data-category="website" aria-pressed="false">Interactive websites</button>
+            </div>
         </div>
         <div id="shelf">
             <button id="prev" aria-label="Previous artworks" aria-controls="pool">
@@ -63,8 +77,9 @@
         </div>
     </dialog>
     <script src="local-data.js"></script>
-    <script src="websites.js"></script>
-    <script src="../js/playground.js?v=ink-4"></script>
-    <script src="../js/art.js?v=ink-3"></script>
+    <script src="../js/background-audio.js?v=3"></script>
+    <script src="websites.js?v=categories"></script>
+    <script src="../js/playground.js?v=ink-6"></script>
+    <script src="../js/art.js?v=ink-5"></script>
 </body>
 </html>

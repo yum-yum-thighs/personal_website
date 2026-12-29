@@ -1,7 +1,7 @@
 // Both images of the disk are traced from the same emitter orbits. Keep the
 // lens table in the host so switching scenes or resetting reuses the solver.
 function createGravityScene({
-  c,lens,mouse,stars,centerline,reducedMotion,dot,line,glow,list,mix,smooth,clamp,view
+  c,lens,mouse,stars,centerline,reducedMotion,dot,glow,list,mix,smooth,clamp,view
 }){
   const {sin,cos,exp,PI,random,hypot,abs}=Math,tau=2*PI
   let {W,S,halfStage,frozen}=view()
@@ -11,7 +11,8 @@ function createGravityScene({
   const debris=centerline.map(point=>{
     const x=point.x*1.46+4*(random()-.5),y=point.y*1.46+19+4*(random()-.5)
     const r=hypot(x,y),q=random()
-    return {x,y,r,q,a:Math.atan2(y,x),noise:random(),start:1.48+r*.002+q*.38,
+    const a=Math.atan2(y,x)
+    return {r,q,a,turn:2.6+q*2.9+.65*sin(2*a),noise:random(),start:1.48+r*.002+q*.38,
       end:3.25+r*.006+q*1.29,color:x+random()*110-55<0?0:1}
   })
   // The same mass samples drive the signature, the infall and the growing shadow.
@@ -133,33 +134,63 @@ function createGravityScene({
     c.drawImage(plate,-4.5,-2.9,9,5.8)
     c.restore()
   }
-  function drawTrails(radius){
+  // Group equal-width, similar-brightness paths before submitting them to
+  // the canvas. Each strand keeps its own phase, length and orbital period.
+  const batches=new Map()
+  for(let i=0;i<arcs.length;i++){
+    const arc=arcs[i],{fine,orbit,energy}=arc
+    const exposure=orbit.light*(.12+.76*energy)*(fine?.96:.76)
+    for(const rear of [false,true]){
+      if(rear&&i%3!==0)continue
+      const alpha=Math.round(32*exposure*(rear?.35:1))/32
+      if(!alpha)continue
+      const width=(fine?.0035:.009)*(rear?.56:1)
+      const key=width+'/'+alpha
+      if(!batches.has(key))batches.set(key,{fine,width,alpha,paths:[]})
+      batches.get(key).paths.push({arc,path:rear?orbit.rear:orbit.front,index:i})
+    }
+  }
+  // Leave more of the frame for the bending grid and infalling particles
+  // while the shadow is small. Keep the same strands as the budget grows.
+  let density=1,slowFrames=0,frames=0,steady=0
+  function drawTrails(radius,mass,dt){
+    if(dt>0&&mass===1&&!preview&&!mouse.down){
+      if(dt>.022)slowFrames++
+      if(++frames===45){
+        if(slowFrames>3){density=Math.max(.48,density-.14);steady=0}
+        else if(slowFrames===0&&++steady>=5){density=Math.min(1,density+.05);steady=0}
+        frames=slowFrames=0
+      }
+    }
+    const share=Math.min(density,preview ? .5 : .15+.85*mass*mass)
+    const count=Math.ceil(arcs.length*share)
     c.save();c.rotate(yaw);c.scale(radius,radius)
     const grad=band(c)
     c.globalCompositeOperation='lighter'
-    // Differential Keplerian rotation is measured in the emitter's azimuth,
-    // so features move through both lensed images of the same orbit.
     c.lineCap='round'
-    for(let i=0;i<arcs.length;i+=preview?2:1){
-      const {orbit,phase,length,energy,fine}=arcs[i]
-      const j0=phase+steps*(age*orbit.rate+roll)
-      const start=Math.floor(j0),frac=j0-start
-      const exposure=orbit.light*(.12+.76*energy)
+    for(const {fine,width,alpha,paths} of batches.values()){
       c.strokeStyle=fine?'#fff':grad
-      for(let image=0;image<2;image++){
-        if(image&&i%3!==0)continue
-        const path=image?orbit.rear:orbit.front
-        c.lineWidth=(fine?.0035:.009)*(image?.56:1)
-        c.globalAlpha=exposure*(image?.35:1)*(fine?.96:.76)
-        c.beginPath()
+      c.lineWidth=width
+      c.globalAlpha=Math.min(1,alpha/Math.sqrt(share))
+      c.beginPath()
+      for(const {arc,path,index} of paths){
+        if(index>=count)break
+        const {phase,length,orbit}=arc
+        const t=phase+steps*(age*orbit.rate+roll)
+        const start=Math.floor(t),frac=t-start
         let j=2*((start%steps+steps)%steps)
-        for(let k=0;k<=length;k++){
+        for(let k=0;;){
           const next=j+2===path.length?0:j+2
-          c.lineTo(mix(path[j],path[next],frac),mix(path[j+1],path[next+1],frac))
-          j=next
+          const x=mix(path[j],path[next],frac),y=mix(path[j+1],path[next+1],frac)
+          if(k===0)c.moveTo(x,y)
+          else c.lineTo(x,y)
+          if(k===length)break
+          const stride=Math.min(abs(path[j])<.65 ? 1 : 3,length-k)
+          k+=stride
+          j=(j+2*stride)%path.length
         }
-        c.stroke()
       }
+      c.stroke()
     }
     c.restore()
   }
@@ -171,9 +202,6 @@ function createGravityScene({
     const cw=cos(.18+roll*.36),sw=sin(.18+roll*.36)
     const cp=cos(pitch),sp=sin(pitch)
     const bend=radius*radius*1.22
-    const grid=c.createLinearGradient(0,-halfStage,0,halfStage)
-    grid.addColorStop(0,'#00ffff00');grid.addColorStop(.23,'#00e6fa')
-    grid.addColorStop(.77,'#00e6fa');grid.addColorStop(1,'#00ffff00')
     // Skip offscreen segments without losing curves that cross the viewport.
     let prevX,prevY,prevMask
     function project(x,y,z,w,first){
@@ -193,53 +221,85 @@ function createGravityScene({
     }
     const reach=Math.ceil(Math.max(W,halfStage)/base)+5
     c.save()
+    const samples=mass>0&&mass<1 ? 3 : 6
     for(const [z,w,light] of [[2,1.6,.055],[2,0,.085],[0,0,.28]]){
       c.beginPath()
       for(let j=-reach;j<=reach;j++){
         const offset=j+.5
         for(let axis=0;axis<2;axis++){
-          for(let i=-reach*6;i<=reach*6;i++){
-            const k=i/6
-            project(axis?k:offset,axis?offset:k,z,w,i===-reach*6)
+          for(let i=-reach*samples;i<=reach*samples;i++){
+            const k=i/samples
+            project(axis?k:offset,axis?offset:k,z,w,i===-reach*samples)
           }
         }
       }
       c.globalAlpha=light*(.56+.44*mass)
-      c.strokeStyle=grid;c.lineWidth=.86/S;c.stroke()
+      c.strokeStyle='#00e6fa';c.lineWidth=.86/S;c.stroke()
     }
     for(const alongTime of [false,true]){
       c.beginPath()
       for(let x=-8.5;x<=8.5;x+=2)for(let y=-8.5;y<=8.5;y+=2){
         for(let k=0;k<=8;k++)project(x,y,alongTime?2:k/4,alongTime?k/5:0,k===0)
       }
-      c.strokeStyle=alongTime?'#f0f':grid;c.lineWidth=.85/S
+      c.strokeStyle=alongTime?'#f0f':'#00e6fa';c.lineWidth=.85/S
       c.globalAlpha=.09+.075*mass;c.stroke()
     }
+    // Fade the outer edges once instead of shading every line segment.
+    c.globalAlpha=1
+    const edge=halfStage*.46
+    const fade=c.createLinearGradient(0,-halfStage,0,-halfStage+edge)
+    fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000')
+    c.fillStyle=fade
+    c.fillRect(-W,-halfStage,2*W,edge)
+    c.scale(1,-1)
+    c.fillRect(-W,-halfStage,2*W,edge)
     c.restore()
   }
+  const streaks=list(24,()=>[])
   function infallFrame(age,radius){
     const scale=Math.min(W/425,halfStage/182)
     c.save();c.globalCompositeOperation='lighter'
     c.lineCap='round'
-    for(const p of debris){
+    // Adjacent pen samples overlap at screen resolution. Render one larger
+    // sprite per triplet, keeping every sample for the mass calculation.
+    const spread=smooth((age-1.6)/1.3)
+    const sizeUnit=(1+.45*spread)*Math.max(.69,.92/S)
+    for(let i=0;i<debris.length;i+=spread===1?3:1){
+      const fade=i%3 ? 1-spread : 1
+      const p=debris[i]
       if(age>=p.end)continue
       const u=clamp((age-p.start)/(p.end-p.start))
-      const pull=u*u,rot=pull*(2.6+p.q*2.9+.65*sin(2*p.a))
+      const pull=u*u,rot=pull*p.turn
       const angle=p.a+rot
       const jitter=sin(PI*u)*p.noise
       const distance=scale*(p.r*(1-pull)+jitter*30)
       const x=distance*cos(angle),y=distance*sin(angle)*(1-.4*pull)
       if(x*x+y*y<radius*radius)continue
-      const r=(1.24+1.88*p.noise)*Math.max(.69,.92/S)*(.92+.13*cos(age*3+p.a*10))
-      const opacity=smooth((p.end-age)/.3)
-      c.globalAlpha=(.35+.58*p.q)*opacity
+      const r=(1.24+1.88*p.noise)*sizeUnit*(.92+.13*cos(age*3+p.a*10))
+      const opacity=fade*(.35+.58*p.q)*smooth((p.end-age)/.3)
+      c.globalAlpha=opacity
       const hot=p.noise>.93
       if(u>.17){
         const arc=.022*rot
         const back=distance+scale*.013*p.r*u
-        line(x,y,back*cos(angle-arc),back*sin(angle-arc)*(1-.4*pull),hot?'#ffffffad':p.color?'#ff29f7bd':'#36fcffbd',r*.52)
+        const group=(hot?2:p.color)*8+(p.noise>.5?4:0)+Math.floor(opacity*4)
+        streaks[group].push(x,y,back*cos(angle-arc),back*sin(angle-arc)*(1-.4*pull))
       }
       c.drawImage(dust[hot?2:p.color],x-r,y-r,2*r,2*r)
+    }
+    for(let i=0;i<streaks.length;i++){
+      const points=streaks[i]
+      if(!points.length)continue
+      c.beginPath()
+      for(let j=0;j<points.length;j+=4){
+        c.moveTo(points[j],points[j+1])
+        c.lineTo(points[j+2],points[j+3])
+      }
+      c.strokeStyle=i>=16?'#ffffffad':i>=8?'#ff29f7bd':'#36fcffbd'
+      c.lineWidth=sizeUnit*(i%8>=4?1.26:.82)
+      c.globalAlpha=(i%4+.5)/4
+      c.stroke()
+      points.length=0
     }
     c.restore()
   }
@@ -347,7 +407,7 @@ function createGravityScene({
       if(age<arrivals.at(-1))infallFrame(age,radius)
       if(radius>1){
         if(!stable)diskBase(radius)
-        drawTrails(radius)
+        drawTrails(radius,mass,dt)
       }
       if(infall.length)matter(dt,radius)
       c.restore()

@@ -483,14 +483,35 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       glint.lineTo(x+nx*1.45,y+ny*1.45)
       rim.lineTo(x-nx*1.7,y-ny*1.7)
     }
+    // Only the charge pulses move. Keep the six metallic strokes at native
+    // canvas resolution and rebuild the strip when the viewport changes.
+    const metal=document.createElement('canvas')
+    const wireContext=metal.getContext('2d')
+    const extent=samples.reduce((bound,p)=>Math.max(bound,abs(p[1])),0)+metalWidth+1
+    let metalY
+    function paintWire(){
+      const dy=extent*D*S
+      metalY=Math.floor(Y*D-dy)
+      metal.width=canvas.width
+      metal.height=Math.ceil(2*dy)+2
+      wireContext.setTransform(D*S,0,0,D*S,D*innerWidth*.5,D*Y-metalY)
+      wireContext.lineCap=wireContext.lineJoin='round'
+      for(const [path,color,width] of [[lead,'#26002c',metalWidth+4],[lead,'#7c147d',metalWidth+1],
+          [lead,'#df36d4',metalWidth],[rim,'#7f1584',1.35],[glint,'#ffd2ff',1.45],[lead,'#ff83f5',.65]]){
+        wireContext.strokeStyle=color
+        wireContext.lineWidth=width
+        wireContext.stroke(path)
+      }
+    }
     mapField()
+    paintWire()
     fieldControl.oninput()
     let sliding=false
     function dragField(){
       if(sliding)adjust()
       else placeProbe(mouse.x,mouse.y)
     }
-    return {resize:mapField,down(){
+    return {resize(){mapField();paintWire()},down(){
       sliding=abs(mouse.y-sliderY)*S<22
       dragField()
     },move:dragField,draw(dt){
@@ -524,12 +545,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       c.lineCap=c.lineJoin='round'
       c.shadowBlur=0
       c.globalAlpha=1
-      stroke(lead,'#26002c',metalWidth+4)
-      stroke(lead,'#7c147d',metalWidth+1)
-      stroke(lead,'#df36d4',metalWidth)
-      stroke(rim,'#7f1584',1.35)
-      stroke(glint,'#ffd2ff',1.45)
-      stroke(lead,'#ff83f5',.65)
+      c.save();c.resetTransform();c.drawImage(metal,0,metalY);c.restore()
       c.globalCompositeOperation='lighter'
       const stride=228
       for(let j=((phase*320)%stride+stride)%stride;j<pulses.length;j+=stride){

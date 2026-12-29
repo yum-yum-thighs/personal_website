@@ -2,6 +2,7 @@
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import re
 import subprocess
 from urllib.parse import unquote, urlsplit
 
@@ -46,6 +47,18 @@ for item in json.loads(gallery.read_text(encoding="utf8")):
     for key in ("web", "thumbnail", "poster", "highRes"):
         if item.get(key):
             check(gallery, item[key])
+
+websites = ROOT / "art/websites.js"
+for entry in websites.read_text(encoding="utf8").splitlines():
+    if "url:" not in entry:
+        continue
+    icon = re.search(r"""icon:\s*['"]([^'"]+)['"]""", entry)
+    if icon:
+        check(websites, icon[1])
+    else:
+        errors.append(f"Missing project icon in {entry}")
+    if not re.search(r"""category:\s*['"](?:game|website)['"]""", entry):
+        errors.append(f"Missing or invalid Art category in {entry}")
 
 physics = ROOT / "physics/links.json"
 links = json.loads(physics.read_text(encoding="utf8"))

@@ -70,9 +70,10 @@ body:has(#gravity[hidden]) .back,#orbit-mode {background:black}
 #gravity a,#gravity button {background:none;color:cyan;font:1.2rem CMUNRM,serif;border:none;text-decoration:none;cursor:pointer;padding:0}
 #gravity :is(a,button):hover {color:magenta}
 #space {position:relative;min-height:0;min-width:0}
-#space canvas {mask-image:linear-gradient(transparent,black 8%,black 92%,transparent)}
+#space::before {content:"";position:absolute;inset:0;background:linear-gradient(black,transparent 8%,transparent 92%,black);pointer-events:none;z-index:1}
 #space canvas,#objects {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#tools {display:flex;align-items:center;justify-content:center;gap:4vw;padding:10px 0 14px;font-size:clamp(16px,1.55vw,21px)}
+#tools {display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 0}
+#guide {color:#c2caca;font-size:clamp(15px,1.2vw,18px)}
 #shelf {display:flex;align-items:center;border-block:1px solid magenta;padding:10px 0}
 #gravity #shelf>button {flex:none;display:grid;place-items:center;width:clamp(44px,4vw,60px);
   aspect-ratio:1;margin:0 clamp(5px,1vw,18px);border:2px solid currentColor;background:#00191c}
@@ -81,18 +82,14 @@ body:has(#gravity[hidden]) .back,#orbit-mode {background:black}
 #gravity #shelf>button:active {background:cyan;color:black}
 #pool {min-width:0;display:flex;overflow:auto;gap:14px;flex:1;scrollbar-width:thin;scrollbar-color:#007676 black;padding:4px 0}
 #gravity .piece {display:grid;justify-items:center;gap:5px;font-size:16px;touch-action:none;user-select:none;cursor:grab;flex:none}
-.piece :is(img,.web-card) {width:var(--tile);height:var(--tile);object-fit:cover;pointer-events:none;border:1px solid cyan;background:#101010}
-.web-card {display:grid;align-content:center;position:relative;overflow:hidden;padding:3px;
-  font:normal min(17px,calc(var(--tile)*.155))/1.1 CMUNRM,serif;color:magenta;overflow-wrap:anywhere;text-wrap:balance}
-.web-card::before {content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;
-  border-top:1px solid cyan;border-right:1px solid cyan;
-  background:linear-gradient(135deg,transparent 44%,cyan 45% 55%,transparent 56%)}
+.piece img {width:var(--tile);height:var(--tile);object-fit:cover;pointer-events:none;border:1px solid cyan;background:#101010}
 #gravity .piece.active {opacity:.66}
 #gravity .piece {transition:opacity .18s}
 #gravity .piece:hover {opacity:1}
 #gravity :is(.piece,header button):focus-visible {outline-offset:-1px}
 #gravity header button {min-height:32px}
-#gravity .piece.selected :is(img,.web-card),#gravity .piece:hover :is(img,.web-card) {border-color:magenta}
+#gravity .piece.selected img,#gravity .piece:hover img {border-color:magenta}
+#objects {z-index:2}
 #objects .piece {position:absolute;top:0;left:0;pointer-events:auto;will-change:transform}
 #objects .piece span {position:absolute;top:100%;background:#000c;white-space:nowrap;font:14px CMUNRM,serif;padding:2px 5px}
 #objects .piece.selected {z-index:2}
@@ -100,7 +97,6 @@ body:has(#gravity[hidden]) .back,#orbit-mode {background:black}
 #gravity .piece.selected {color:magenta}
 
 @media(max-width:620px){
- #tools {flex-wrap:wrap;row-gap:8px;padding:6px 0}
  #guide {width:100%;text-align:center}
  #gravity header {gap:12px}
  #gravity header :is(a,button),.back {font-size:16px}
@@ -115,28 +111,50 @@ body:has(#gravity[hidden]) .back,#orbit-mode {background:black}
 #media.zoomed img {height:auto}
 #gallery .web-links a:focus-visible {color:magenta}
 #gravity header button:focus-visible,.back:focus-visible {color:magenta}
-#pool {overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+#pool {overscroll-behavior-x:contain;scroll-snap-type:x proximity;justify-content:safe center}
+#gravity #shelf>button:disabled {visibility:hidden}
 #pool .piece {scroll-snap-align:start}
-#objects .piece :is(img,.web-card){box-shadow:0 0 14px #00ffff24}
-#objects .piece.selected :is(img,.web-card){box-shadow:0 0 18px #ff00ff38}
+#objects .piece img{box-shadow:0 0 14px #00ffff24}
+#objects .piece.selected img{box-shadow:0 0 18px #ff00ff38}
 #gravity header {align-items:center;padding-block:18px 6px}
 #gravity header button {min-height:40px}
 #gallery h1 {margin-bottom:12px}
-#filters {display:flex;flex-wrap:wrap;justify-content:center;gap:4px clamp(6px,2vw,30px);margin:0 auto 26px}
-#filters button {font-size:clamp(15px,2vw,19px);min-height:40px;border-bottom:1px solid transparent}
-#filters button[aria-pressed=true] {color:magenta;border-color:magenta}
+#filters,#media-filters {display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(8px,2.5vw,34px)}
+#gallery :is(#filters,#media-filters) {margin:0 auto 26px}
+#gallery #filters:has(+ #media-filters:not([hidden])) {margin-bottom:6px}
+#filters button,#media-filters button {font-size:clamp(15px,2vw,20px);min-height:42px;padding:0 4px;border-bottom:2px solid transparent}
+#filters button[aria-pressed=true],#media-filters button[aria-pressed=true] {color:magenta;border-color:magenta}
+#media-filters button {font-size:16px}
+@media(max-width:400px){
+ #filters button {font-size:clamp(14px,4vw,15px);padding:0 3px}
+}
+@media(max-height:490px){#guide {display:none}}
 #grid img {aspect-ratio:16/9;transition:border-color .18s}
 #grid button:focus-visible img {border-color:magenta}
 #grid small {color:#b3b3b3;font-size:14px}
-.web-links {gap:12px 32px}
-.web-links a {padding:10px 0;border-bottom:1px solid #174448}
+.web-links {gap:28px 16px}
+.web-links a {display:flex;align-items:center;flex-direction:column;gap:12px;text-align:center;width:clamp(124px,calc(20% - 14px),226px);text-wrap:balance}
+.web-links img {width:clamp(92px,12vw,138px);aspect-ratio:1;object-fit:contain}
+#gallery footer {color:#aaa;font-size:15px;text-align:center;margin-top:68px}
+#gallery footer a {color:inherit}
+#lab-sound {position:fixed;left:112px;top:16px;z-index:100;display:grid;place-items:center;width:42px;height:42px;background:black;border-radius:50%}
+#lab-sound[aria-pressed=true] .muted,#lab-sound[aria-pressed=false] .waves {display:none}
+@media(max-width:700px){#lab-sound {left:90px}}
+@media(max-width:620px){#lab-sound {left:73px;top:14px}}
+@media(max-width:350px){#gravity header {gap:8px} .back{left:9px} #lab-sound{left:64px}}
+#gravity .piece.project img {background:transparent;border:none;box-shadow:none;object-fit:contain}
+#gravity .piece.project:is(:hover,:focus-visible,.selected) img,.web-links a:is(:hover,:focus-visible) img {filter:drop-shadow(0 0 5px #ff00ff66)}
+@media(prefers-reduced-motion:no-preference){
+ .web-links img {transition:transform .2s ease-out}
+ .web-links a:is(:hover,:focus-visible) img {transform:translateY(-4px)}
+}
 #media img {touch-action:none;user-select:none}
 #media.zoomed {height:calc(100dvh - 142px);width:min(94vw,1200px);margin:auto;overflow:auto;scrollbar-width:thin;scrollbar-color:#066 black}
 #media.zoomed img {max-width:none;max-height:none;cursor:grab}
 #media.zoomed img:active {cursor:grabbing}
 @media(max-width:480px){
  #viewer button {min-width:40px;padding:0 3px}
- #filters {column-gap:0}
+ #filters {column-gap:clamp(4px,2vw,10px)}
  #gravity header {padding-right:12px}
  #pool {gap:10px}
  #shelf {padding-block:6px}

@@ -235,6 +235,12 @@
   movie.playsInline=true
   movie.preload='none'
   movie.defaultPlaybackRate=.8
+  let movieFrame=0,paintedFrame=-1
+  function decoded(){
+    movieFrame++
+    movie.requestVideoFrameCallback(decoded)
+  }
+  movie.requestVideoFrameCallback?.(decoded)
   function startCosmicCycle(){
     movie.pause()
     cycleStart=performance.now()
@@ -288,6 +294,7 @@
       tint.drawImage(cmb.canvas,skyWidth*(1-zoom)/2,skyHeight*(1-zoom)/2,skyWidth*zoom,skyHeight*zoom)
     }
     if(structure>0){
+      paintedFrame=movieFrame
       tint.globalAlpha=structure
       tint.drawImage(movie,0,0)
       tint.globalCompositeOperation='screen'
@@ -305,6 +312,12 @@
     }
     tint.globalAlpha=1
     ctx.save()
+    if(state==='done'){
+      // Limit the source-in composite to the ink instead of the entire screen.
+      ctx.beginPath()
+      ctx.rect(-276*s,-92*s-h*.02,552*s,192*s)
+      ctx.clip()
+    }
     ctx.drawImage(paper,-w/2,-h*.46,w,h)
     ctx.globalCompositeOperation='source-in'
     // The flourish extends to y = 96. Include the whole ink mask.
@@ -448,14 +461,19 @@
     }
     ctx.restore()
   }
-  let lastFrame=-Infinity
+  let hadPointer=false
   function draw(now) {
     if(state==='lab') return
-    if(state==='done' && !reduced.matches && now-lastFrame<(pointer?15:32)) {
+    // Draw glints and transitions at display cadence. Once the video fills
+    // the signature, reuse the previous result until a new frame arrives.
+    if(state==='done' && !pointer && !hadPointer && written && !reduced.matches &&
+       now-cycleStart>growthStart+dissolve && now-cycleStart<growthStart+18000 &&
+       coolingStart===null && !movie.paused && movie.currentTime<endView &&
+       movie.requestVideoFrameCallback && paintedFrame===movieFrame) {
       frame=requestAnimationFrame(draw)
       return
     }
-    lastFrame=now
+    hadPointer=!!pointer
     ctx.setTransform(ratio,0,0,ratio,ratio*w/2,ratio*h*.46)
     ctx.clearRect(-w,-h,2*w,2*h)
     ctx.globalCompositeOperation='lighter'
@@ -488,7 +506,6 @@
       written=0
     }
     epoch=performance.now()
-    lastFrame=-Infinity
     draw(epoch)
   }
   function resize() {
@@ -506,7 +523,6 @@
     written=0
     cancelAnimationFrame(frame)
     if(state==='lab') lab.resize()
-    lastFrame=-Infinity
     draw(performance.now())
   }
   const introKey='tahesin.introSeen'
