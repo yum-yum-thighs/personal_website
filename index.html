@@ -8,25 +8,27 @@
   <link rel="icon" type="image/svg+xml" href="signature.svg?v=t">
   <title>Tahesin — Portfolio</title>
   <link rel="preload" href="fonts/cmunrm.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=home-28">
+  <link rel="stylesheet" href="style.css?v=home-29">
   <script async src="https://cloud.umami.is/script.js" data-website-id="402390a6-5c8f-4523-b23f-a111c16d565e"></script>
   <script defer src="js/relativity.js?v=outbound-2"></script>
   <script defer src="js/filament.js?v=1"></script>
-  <script defer src="js/models.js?v=live-1"></script>
-  <script defer src="js/gravity.js?v=orbit-3"></script>
-  <script defer src="js/scenes.js?v=live-14"></script>
+  <script defer src="js/models.js?v=live-2"></script>
+  <script defer src="js/gravity.js?v=orbit-4"></script>
+  <script defer src="js/scenes.js?v=live-15"></script>
   <script defer src="js/boxes.js?v=boxes-8"></script>
   <script defer src="js/origin.js?v=home-17"></script>
-  <script defer src="js/background-audio.js?v=3"></script>
+  <script defer src="js/background-audio.js?v=5"></script>
 </head>
 <body data-state="idle">
   <main>
     <h1>Tahesin</h1>
-    <audio id="background-audio" src="js/background-audio.webm?v=loop" preload="none" loop></audio>
+    <audio id="background-audio" preload="none" loop>
+      <source src="js/background-audio.webm?v=celestial" type="audio/webm; codecs=opus">
+      <source src="js/background-audio.mp3?v=celestial" type="audio/mpeg">
+    </audio>
     <div id="sound-controls" hidden>
       <button id="sound-toggle" type="button" aria-label="Play background music" aria-pressed="false">Sound off</button>
-      <a href="https://commons.wikimedia.org/wiki/File:Lo-Fi_Space_Ambient_Drone_Music_-_1_Hour.webm" target="_blank" rel="noopener noreferrer" title="Lo-Fi Space Ambient Drone Music — 1 Hour (three-minute excerpt, trimmed and crossfaded)">Forgotten Dawn</a>
-      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+      <span>The Chamber of Celestial Peace</span>
     </div>
     <canvas aria-hidden="true"></canvas>
     <button id="start" aria-label="Click to start animation">Click</button>
@@ -64,6 +66,14 @@
       </div>
       <footer>
         <div id="cradle-math" class="equations" hidden aria-label="Live pendulum equations">
+          <aside id="cradle-tracking" aria-label="Live readings for all seven pendulums">
+            <div class="tracking-head">
+              <button id="track-auto" type="button" aria-pressed="true" title="Follow the letter with the most energy">Auto</button>
+              <span title="Angle from vertical">θ <small>rad</small></span>
+              <span title="Angular velocity">θ̇ <small>rad/s</small></span>
+              <span title="Angular momentum about the pivot">p<sub>θ</sub> <small>kg·m²/s</small></span>
+            </div>
+          </aside>
           <div class="equation-strip">
             <span class="trace-label">Tracking <output id="cradle-letter">T</output></span>
             <span>θ <output id="cradle-angle">0.000</output> rad</span>
@@ -120,7 +130,7 @@
           <div class="gas-controls">
             <div class="gas-stat">
               <span>Helium · <i>PV = Nk</i><sub>B</sub><i>T</i></span>
-              <span title="Positional entropy calculated from occupancy of an 8 × 8 × 8 grid">Spatial entropy <output id="gas-entropy">0</output> k<sub>B</sub></span>
+              <span title="Occupancy of 512 cells, kB ln(N! / ∏ nᵢ!). This counts spatial arrangements only.">Occupancy entropy <output id="gas-entropy">0</output> k<sub>B</sub></span>
             </div>
             <div class="gas-sliders">
               <label for="gas-count"><span><span class="count-prefix">Number of </span>particles</span><output id="gas-n"></output><input id="gas-count" aria-label="Number of particles" type="range" min="100" max="1600" step="1" value="480"></label>
@@ -132,7 +142,7 @@
               <span><output id="gas-thermal-entropy"></output> k<sub>B</sub></span>
             </div>
             <div class="gas-readout">
-              <label for="gas-p">Pressure</label>
+              <label for="gas-p">Ideal pressure</label>
               <output id="gas-p" for="gas-count gas-volume gas-temp"></output>
             </div>
           </div>

@@ -9,6 +9,7 @@
     <title>POST TITLE · Tahesin</title>
 
     <link rel="stylesheet" href="responsive.css?v=ink-4">
+    <script defer src="../js/background-audio.js?v=5" data-placement="diary"></script>
 </head>
 
 <body>

@@ -17,7 +17,10 @@
 
 <body>
     <a class="back" href="../index.html">← back</a>
-    <audio id="background-audio" src="../js/background-audio.webm?v=loop" preload="none" loop></audio>
+    <audio id="background-audio" preload="none" loop>
+      <source src="../js/background-audio.webm?v=celestial" type="audio/webm; codecs=opus">
+      <source src="../js/background-audio.mp3?v=celestial" type="audio/mpeg">
+    </audio>
     <button id="lab-sound" hidden type="button" aria-label="Play background music" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6" aria-hidden="true">
         <path d="M3 9h4l5-4v14l-5-4H3Z"/>
@@ -37,13 +40,13 @@
       <div id="grid"></div>
       <h2>Websites &amp; games</h2>
       <div class="web-links"></div>
-      <footer>Music · <a href="https://commons.wikimedia.org/wiki/File:Lo-Fi_Space_Ambient_Drone_Music_-_1_Hour.webm" target="_blank" rel="noopener noreferrer">Forgotten Dawn</a> · Three-minute loop, trimmed and crossfaded · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></footer>
+      <footer>Music · The Chamber of Celestial Peace</footer>
     </section>
     <section id="gravity" aria-label="Gravity playground">
         <header><button id="gallery-mode">Gallery</button><button id="pause">Pause</button><button id="clear">Clear</button></header>
         <div id="space"><canvas aria-hidden="true"></canvas><div id="objects"></div></div>
         <div id="tools">
-            <span id="guide">Drag into orbit · Tap to preview</span>
+            <span id="guide" title="Drop gently for an orbit or flick to launch. Lines show equal gravitational potential. Masses use a shared reference unit m₀.">Drag into orbit · Tap to preview</span>
             <div id="filters" role="group" aria-label="Category">
               <button data-category="all" aria-pressed="true">All</button>
               <button data-category="digital" aria-pressed="false">Digital work</button>
@@ -77,9 +80,9 @@
         </div>
     </dialog>
     <script src="local-data.js"></script>
-    <script src="../js/background-audio.js?v=3"></script>
+    <script src="../js/background-audio.js?v=5"></script>
     <script src="websites.js?v=categories"></script>
-    <script src="../js/playground.js?v=ink-6"></script>
+    <script src="../js/playground.js?v=ink-7"></script>
     <script src="../js/art.js?v=ink-5"></script>
 </body>
 </html>

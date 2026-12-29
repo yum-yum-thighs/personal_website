@@ -3,10 +3,10 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
-const sources = ['relativity.js','filament.js'].map(f =>
+const sources = ['relativity.js','filament.js','models.js'].map(f =>
   fs.readFileSync(path.join(__dirname,'..','js',f),'utf8'))
-const {Filament,outboundFlight,earthAxis} = vm.runInNewContext(
-  sources.join('\n')+'\n;({Filament,outboundFlight,earthAxis})')
+const {Filament,outboundFlight,earthAxis,CradleModel,HeliumGas,SchwarzschildLens} = vm.runInNewContext(
+  sources.join('\n')+'\n;({Filament,outboundFlight,earthAxis,CradleModel,HeliumGas,SchwarzschildLens})')
 function close(actual,expected,epsilon=1e-10) {
   assert.ok(Math.abs(actual-expected)<=epsilon,actual+' vs '+expected)
 }
@@ -73,3 +73,59 @@ close(changed.at(17).beta,0)
 close(changed.at(17).x,changed.at(21).x)
 close(changed.at(27).beta,.4)
 console.log('Time: acceleration, coasting, received signals, ruler and mid-flight commands passed')
+
+// For identical bobs the moving trajectories must match free pendulums.
+for(const count of [1,2,3]){
+  const train=Array.from({length:7},(_,i)=>({a:i<count?-.8:0,v:0}))
+  const free=[{a:-.8,v:0}]
+  for(let i=0;i<42;i++){
+    CradleModel.step(train,1/60)
+    CradleModel.step(free,1/60)
+  }
+  assert.ok(free[0].a>0)
+  train.forEach((b,i)=>{
+    close(b.a,i<7-count?0:free[0].a)
+    close(b.v,i<7-count?0:free[0].v)
+  })
+}
+const small=[{a:.0001,v:0}]
+const omega=Math.sqrt(CradleModel.gravity/CradleModel.length-(CradleModel.damping/2)**2)
+const period=2*Math.PI/omega
+CradleModel.step(small,period)
+close(small[0].a,.0001*Math.exp(-CradleModel.damping*period/2),1e-10)
+console.log('Cradle: small-angle period, damping and one-, two- and three-bob transfers passed')
+
+const gas=new HeliumGas(2)
+gas.set(480,300)
+close(gas.pressure,99.406728)
+close(gas.x*gas.y*gas.z,20000)
+close(HeliumGas.occupancyEntropy([4,0,0]),0)
+close(HeliumGas.occupancyEntropy([2,2]),Math.log(6))
+const pair=[{x:1,y:1,z:1,vx:3,vy:1,vz:2},{x:1.1,y:1.2,z:1.1,vx:-1,vy:0,vz:-1}]
+const sumSquares=atoms=>atoms.reduce((s,a)=>s+a.vx*a.vx+a.vy*a.vy+a.vz*a.vz,0)
+assert.ok(HeliumGas.collide(...pair))
+close(sumSquares(pair),16)
+for(const [key,total] of [['vx',2],['vy',1],['vz',1]])close(pair[0][key]+pair[1][key],total)
+for(let i=0;i<120;i++)gas.step(1/60)
+close(sumSquares(gas.atoms)/(3*480*gas.sigma**2),1)
+console.log('Gas: pressure, occupancy, momentum and kinetic energy passed')
+
+// Recover the emission radius from the interpolated impact parameter using
+// a separate, much finer leapfrog integration of the Schwarzschild orbit.
+const lens=new SchwarzschildLens()
+close(SchwarzschildLens.critical,3*Math.sqrt(3))
+let worst=0
+for(const radius of [6,7.35,10,15.69,22]){
+  for(const angle of [.067,.16,.6,1.2,1.57,2.2,2.95,3.5,4.3,5.2,6.1,6.21]){
+    const n=Math.ceil(angle/.00025),h=angle/n
+    let u=0,v=1/lens.impact(radius,angle)
+    for(let j=0;j<n;j++){
+      v+=.5*h*(3*u*u-u)
+      u+=h*v
+      v+=.5*h*(3*u*u-u)
+    }
+    worst=Math.max(worst,Math.abs(1/(u*radius)-1))
+  }
+}
+assert.ok(worst<.0002,'Lens relative error '+worst)
+console.log('Gravity: maximum sampled emission-radius error '+(100*worst).toFixed(4)+'%')

@@ -36,8 +36,10 @@ function createGravityScene({
     return lo/arrivals.length
   }
   const plate=document.createElement('canvas'),paint=plate.getContext('2d')
-  plate.width=1620;plate.height=1044
-  const resolution=180,steps=384
+  // Only the soft halo needs a blur. Keep the sharp ray image out of that pass.
+  const bloom=document.createElement('canvas'),light=bloom.getContext('2d')
+  bloom.width=540;bloom.height=348
+  const steps=512
   const orbits=list(104,i=>{
     const u=i/103
     const r=6+16*u**1.15
@@ -46,7 +48,7 @@ function createGravityScene({
   })
   const arcs=list(920,()=>({
     orbit:orbits[Math.floor(random()**1.4*orbits.length)],phase:random()*steps,
-    length:3+Math.floor(random()**2*49),energy:random(),fine:random()>.68
+    length:(3+random()**2*49)*steps/384,energy:random(),fine:random()>.68
   }))
   function band(ctx){
     const grad=ctx.createLinearGradient(-4.5,0,4.5,0)
@@ -55,26 +57,36 @@ function createGravityScene({
       grad.addColorStop(at,col)
     return grad
   }
-  let lastPitch=-1,preview=false
+  let lastPitch=-1,preview=false,resolution=0
+  // Sample evenly in the mean of orbital and projected azimuth. Near edge-on,
+  // a small step around the disk can sweep a large angle around the shadow.
+  // Convert uniform orbital motion back to this mesh for the moving strands.
+  function meshIndex(phase){
+    const a=phase*tau/steps,x=cos(a),y=sin(a),s=sin(lastPitch)
+    return phase+Math.atan2((s-1)*x*y,x*x+s*y*y)*steps/(2*tau)
+  }
   function optics(){
-    // While tilting, trace every other annulus at preview resolution.
-    // Restore the complete disk as soon as the camera settles.
+    // Keep the edge detail while tilting. Only thin out the radial samples.
     const moving=abs(coastY)>.01&&!frozen&&(mouse.down||!reducedMotion.matches)
-    if(moving===preview&&abs(pitch-lastPitch)<(moving?.006:.001))return
-    if(moving!==preview){
-      preview=moving
-      plate.width=preview?810:1620
-      plate.height=preview?522:1044
+    const pixels=size()*S*c.canvas.width/innerWidth
+    const target=clamp(Math.ceil(pixels*1.25/20)*20,200,440)
+    if(target===resolution&&moving===preview&&abs(pitch-lastPitch)<(moving?.004:.0003))return
+    preview=moving
+    if(target!==resolution){
+      resolution=target
+      plate.width=9*resolution
+      plate.height=Math.round(5.8*resolution)
     }
     lastPitch=pitch
     const si=sin(pitch),co=cos(pitch)
     const angles=list(steps,i=>{
-      const a=tau*i/steps,x=cos(a),y=si*sin(a),z=co*sin(a)
+      const mid=tau*i/steps
+      const a=mid+.5*Math.asin((1-si)/(1+si)*sin(2*mid))
+      const x=cos(a),y=si*sin(a),z=co*sin(a)
       const projected=hypot(x,y)
       return {x:x/projected,y:y/projected,phi:Math.atan2(projected,z)}
     })
-    const scale=preview?resolution/2:resolution
-    paint.setTransform(scale,0,0,scale,plate.width/2,plate.height/2)
+    paint.setTransform(resolution,0,0,resolution,plate.width/2,plate.height/2)
     paint.clearRect(-4.5,-2.9,9,5.8)
     paint.globalCompositeOperation='lighter'
     const color=band(paint)
@@ -110,12 +122,19 @@ function createGravityScene({
       }
     }
     // Bloom is computed only when the observer changes inclination.
-    paint.globalAlpha=.58;paint.filter=preview?'blur(4px)':'blur(9px)'
+    light.clearRect(0,0,bloom.width,bloom.height)
+    light.drawImage(plate,0,0,bloom.width,bloom.height)
+    light.globalCompositeOperation='lighter'
+    light.globalAlpha=.55;light.filter='blur(9px)'
+    light.drawImage(bloom,0,0)
+    light.filter='blur(3px)';light.globalAlpha=1
+    light.globalCompositeOperation='copy'
+    light.drawImage(bloom,0,0)
+    light.filter='none';light.globalCompositeOperation='source-over'
+    paint.globalAlpha=.58
     paint.setTransform(1,0,0,1,0,0)
-    paint.drawImage(plate,0,0)
-    paint.filter=preview?'blur(13px)':'blur(26px)';paint.globalAlpha=.32
-    paint.drawImage(plate,0,0)
-    paint.filter='none';paint.globalAlpha=1
+    paint.drawImage(bloom,0,0,plate.width,plate.height)
+    paint.globalAlpha=1
   }
   function diskBase(radius){
     c.save();c.rotate(yaw);c.scale(radius,radius)
@@ -142,7 +161,7 @@ function createGravityScene({
     const exposure=orbit.light*(.12+.76*energy)*(fine?.96:.76)
     for(const rear of [false,true]){
       if(rear&&i%3!==0)continue
-      const alpha=Math.round(32*exposure*(rear?.35:1))/32
+      const alpha=Math.round(16*exposure*(rear?.35:1))/16
       if(!alpha)continue
       const width=(fine?.0035:.009)*(rear?.56:1)
       const key=width+'/'+alpha
@@ -156,8 +175,8 @@ function createGravityScene({
   function drawTrails(radius,mass,dt){
     if(dt>0&&mass===1&&!preview&&!mouse.down){
       if(dt>.022)slowFrames++
-      if(++frames===45){
-        if(slowFrames>3){density=Math.max(.48,density-.14);steady=0}
+      if(++frames===30){
+        if(slowFrames>2){density=Math.max(.28,density-.18);steady=0}
         else if(slowFrames===0&&++steady>=5){density=Math.min(1,density+.05);steady=0}
         frames=slowFrames=0
       }
@@ -177,17 +196,14 @@ function createGravityScene({
         if(index>=count)break
         const {phase,length,orbit}=arc
         const t=phase+steps*(age*orbit.rate+roll)
-        const start=Math.floor(t),frac=t-start
-        let j=2*((start%steps+steps)%steps)
-        for(let k=0;;){
-          const next=j+2===path.length?0:j+2
+        const start=meshIndex(t),end=meshIndex(t+length)
+        for(let u=start;;u=Math.min(end,Math.floor(u)+2)){
+          const sample=Math.floor(u),frac=u-sample
+          const j=2*((sample%steps+steps)%steps),next=j+2===path.length?0:j+2
           const x=mix(path[j],path[next],frac),y=mix(path[j+1],path[next+1],frac)
-          if(k===0)c.moveTo(x,y)
+          if(u===start)c.moveTo(x,y)
           else c.lineTo(x,y)
-          if(k===length)break
-          const stride=Math.min(abs(path[j])<.65 ? 1 : 3,length-k)
-          k+=stride
-          j=(j+2*stride)%path.length
+          if(u===end)break
         }
       }
       c.stroke()
@@ -358,7 +374,7 @@ function createGravityScene({
   }
   function size(){return Math.min(W*.245,halfStage*.385,180)}
   return {
-    dispose(){layer.width=plate.width=0},
+    dispose(){layer.width=plate.width=bloom.width=0},
     down(){press={x:mouse.x,y:mouse.y};coastX=coastY=0},
     move(){
       if(press&&hypot(mouse.x-press.x,mouse.y-press.y)*S<4)return
@@ -377,15 +393,19 @@ function createGravityScene({
       coastX*=exp(-dt*5);coastY*=exp(-dt*5)
       age+=dt
       const mass=massAt(age),radius=size()*mass
-      c.save()
-      c.beginPath();c.rect(-W,-halfStage,W*2,2*halfStage);c.clip()
       if(radius>1)optics()
       const stable=(mass===0||mass===1)&&!mouse.down&&abs(coastX)+abs(coastY)<.0001
       const key=stable?[mass,c.canvas.width,c.canvas.height,halfStage,yaw.toFixed(6),
         pitch.toFixed(6),roll.toFixed(6),lastPitch,preview].join('/'):''
-      if(key&&cached===key){
+      const reuse=key&&cached===key
+      if(reuse){
         c.save();c.resetTransform();c.drawImage(layer,0,0);c.restore()
       }else{
+        c.fillStyle='#000';c.fillRect(-W-1,-innerHeight/S,2*W+2,2*innerHeight/S)
+      }
+      c.save()
+      c.beginPath();c.rect(-W,-halfStage,W*2,2*halfStage);c.clip()
+      if(!reuse){
         if(!stable)drawStars(radius,false)
         spacetime(radius,mass)
         if(stable){

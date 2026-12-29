@@ -1,0 +1,33 @@
+.page-sound {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: cyan;
+  background: black;
+  cursor: pointer;
+  flex: none;
+}
+.page-sound[hidden] { display: none; }
+.page-sound[aria-pressed=true] .muted,
+.page-sound[aria-pressed=false] .waves { display: none; }
+.page-sound:hover { color: magenta; }
+.page-sound:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+.diary-sound, .physics-sound { position: absolute; z-index: 10; }
+.diary-sound { top: 15px; right: clamp(16px, 3vw, 30px); }
+.physics-sound { top: 15px; left: 105px; }
+.resume-sound { margin-left: auto; margin-right: 12px; }
+.music-credit {
+  padding: 16px 12px 22px;
+  color: #9da9ac;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+.music-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media print {
+  .page-sound, .music-credit { display: none !important; }
+}

@@ -40,6 +40,18 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
   const stars=list(925,()=>[random()*2-1,random()*2-1,.25+random()**6*1.6,random()*6])
   const probeControl=$('#field-probe')
   const pendulums=$('#pendulums'),fieldControl=$('#field-strength')
+  const trackingPanel=$('#cradle-tracking'),autoTrack=$('#track-auto')
+  const trackers=Array.from('TAHESIN',(letter,i)=>{
+    const row=document.createElement('button')
+    row.className='track-row'
+    row.type='button'
+    row.innerHTML='<b>'+letter+'</b><span></span><span></span><span></span>'
+    row.title='Track '+letter+' in the equations'
+    row.onclick=()=>scene.track(i)
+    trackingPanel.append(row)
+    return {row,cells:row.querySelectorAll('span')}
+  })
+  autoTrack.onclick=()=>scene.track(null)
   for(const [i,name] of Array.from('TAHESIN').entries()){
     const button=document.createElement('button')
     button.textContent='Release '+name+' and letters to its '+(i<3?'left':'right')
@@ -48,13 +60,17 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
   }
   function cradle(){
     const r=40
-    let L,rail
+    let L,rail,center
     const maxAngle=Math.asin(.82)
     function fit(){
       const free=halfStage*2
+      trackingPanel.style.top=Y+'px'
+      const docked=getComputedStyle(trackingPanel).position==='fixed'
+      const edge=docked?trackingPanel.getBoundingClientRect().left-innerWidth*.02:innerWidth
+      center=(edge-innerWidth)/(2*S)
       // Project the same swing at every viewport size. Resizing cannot do work.
-      L=Math.min(clamp(free*.56-2*r,184,460),(W-7*r-14)/sin(maxAngle))
-      rail=-(L+2*r)/2
+      L=Math.min(clamp(free*.56-r,224,500),(W+center-7*r-14)/sin(maxAngle))
+      rail=-(L+r)/2
     }
     const balls=list(7,i=>({x:(i-3)*2*r,a:0,v:0}))
     const makeTiles=texture=>signaturePaths().map((path,i)=>{
@@ -66,14 +82,15 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       return tile
     })
     const tiles=makeTiles(fromName?signatureTexture:openingTexture)
-    const mass=1,gravity=9.81,length=gravity/10,damping=.03
+    const {mass,gravity,length,damping}=CradleModel
     const inertia=mass*length*length,weight=mass*gravity*length
     const acceleration=b=>-gravity/length*sin(b.a)-damping*b.v
     const kinetic=b=>.5*inertia*b.v*b.v
     const potential=b=>weight*(1-cos(b.a))
     const energy=b=>kinetic(b)+potential(b)
     const readouts=Object.fromEntries(['letter','angle','speed','momentum','acceleration','kinetic','potential','lagrangian','hamiltonian','total'].map(key=>[key,$('#cradle-'+key)]))
-    let held=-1,opened=false,grabX=0,grabY=0,press,hit,tracked=0
+    let held=-1,opened=false,grabX=0,grabY=0,press,hit,tracked=0,pinned=null
+    autoTrack.setAttribute('aria-pressed','true')
     const energyMeter=$('#energy-meter')
     const history=[],trace=energyMeter.querySelector('canvas')
     const traceCtx=trace.getContext('2d')
@@ -107,13 +124,26 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       }
     }
     let lastReading=-Infinity
-    function updateEquations(){
-      if(!frozen&&t-lastReading<.034 && t>=lastReading)return
+    const format=value=>(abs(value)<.0005?0:value).toFixed(3)
+    function updateEquations(force=false){
+      if(!force&&!frozen&&t-lastReading<1/30 && t>=lastReading)return
       lastReading=t
       // Follow the pendulum carrying the greatest mechanical energy.
       const strongest=balls.reduce((best,b,i)=>energy(b)>energy(balls[best])?i:best,tracked)
-      if(held>=0)tracked=held
+      if(pinned!==null)tracked=pinned
+      else if(held>=0)tracked=held
       else if(energy(balls[strongest])>energy(balls[tracked])+1e-5)tracked=strongest
+      trackers.forEach(({row,cells},i)=>{
+        const p=balls[i]
+        row.toggleAttribute('data-active',tracked===i)
+        const selected=String(pinned===i)
+        if(row.getAttribute('aria-pressed')!==selected)row.setAttribute('aria-pressed',selected)
+        const values=[p.a,p.v,inertia*p.v]
+        for(let j=0;j<3;j++){
+          const next=format(values[j])
+          if(cells[j].textContent!==next)cells[j].textContent=next
+        }
+      })
       const b=balls[tracked],T=kinetic(b),V=potential(b)
       const totalT=balls.reduce((sum,b)=>sum+kinetic(b),0)
       const totalV=balls.reduce((sum,b)=>sum+potential(b),0)
@@ -121,14 +151,14 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       const values={angle:b.a,speed:b.v,momentum:inertia*b.v,
         acceleration:acceleration(b),kinetic:T,potential:V,lagrangian:T-V,
         hamiltonian:T+V,total:totalT+totalV}
-      readouts.letter.value='TAHESIN'[tracked]+(held>=0?' (held)':'')
-      for(const [key,value] of Object.entries(values))readouts[key].value=(Math.abs(value)<.0005?0:value).toFixed(3)
+      readouts.letter.value='TAHESIN'[tracked]+(held===tracked?' (held)':'')
+      for(const [key,value] of Object.entries(values))readouts[key].value=format(value)
     }
     fit()
     function pull(){
       if(held<0)return
       const b=balls[held]
-      b.a=clamp(Math.atan2(mouse.x-grabX-b.x,Math.max(1,mouse.y-grabY-rail-r)),-maxAngle,maxAngle)
+      b.a=clamp(Math.atan2(mouse.x-center-grabX-b.x,Math.max(1,mouse.y-grabY-rail)),-maxAngle,maxAngle)
       b.v=0
       balls.forEach((p,i)=>{
         if(i<held && p.a>b.a || i>held && p.a<b.a){p.a=b.a;p.v=0}
@@ -146,16 +176,22 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     }
     return {
       resize(){fit();lastReading=-Infinity},lift,
+      track(i){
+        pinned=i
+        autoTrack.setAttribute('aria-pressed',String(i===null))
+        updateEquations(true)
+        requestDraw()
+      },
       down(){
         opened=true
-        const distance=balls.map(b=>Math.max(abs(mouse.x-b.x-L*sin(b.a)),abs(mouse.y-rail-r-L*cos(b.a))))
+        const distance=balls.map(b=>Math.max(abs(mouse.x-center-b.x-L*sin(b.a)),abs(mouse.y-rail-L*cos(b.a))))
         held=distance.indexOf(Math.min(...distance))
         grabX=grabY=0;press=null
         if(distance[held]<=Math.max(r+5,22/S)){
           const b=balls[held]
-          grabX=mouse.x-b.x-L*sin(b.a);grabY=mouse.y-rail-r-L*cos(b.a)
+          grabX=mouse.x-center-b.x-L*sin(b.a);grabY=mouse.y-rail-L*cos(b.a)
           press={x:mouse.x,y:mouse.y}
-        }else held=mouse.x<0?0:6
+        }else held=mouse.x<center?0:6
         pull()
       },move(){
         if(press&&hypot(mouse.x-press.x,mouse.y-press.y)*S>5)press=null
@@ -170,34 +206,9 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
           balls[0].a=-maxAngle*.84*smooth((intro-1.94)/.72)
           dt=0
         }
-        const n=Math.max(1,Math.ceil(dt*320))
-        const h=dt/n,drag=exp(-.5*damping*h)
-        for(let j=0;j<n;j++){
-          balls.forEach((b,i)=>{
-            if(i===held)return
-            // Split the linear drag around a velocity-Verlet pendulum step.
-            b.v=b.v*drag-h*.5*gravity/length*sin(b.a)
-            b.a+=b.v*h
-            b.v=(b.v-h*.5*gravity/length*sin(b.a))*drag
-          })
-          for(let pass=0;pass<7;pass++)for(let i=0;i<6;i++){
-            const a=balls[i],b=balls[i+1]
-            if(a.a<=b.a)continue
-            const angle=held===i?a.a:held===i+1?b.a:(a.a+b.a)/2
-            a.a=b.a=angle
-            if(a.v>b.v){
-              if(held===i)b.v=-b.v*.84
-              else if(held===i+1)a.v=-a.v*.84
-              else {
-                // A single pulse marks the transfer through the touching tiles.
-                if(!reducedMotion.matches&&a.v-b.v>.48&&(!hit||t-hit.time>.16)){
-                  hit={time:t,dir:a.v+b.v>0?1:-1,first:i}
-                }
-                ;[a.v,b.v]=[b.v,a.v]
-              }
-            }
-          }
-        }
+        CradleModel.step(balls,dt,held,(first,dir)=>{
+          if(!reducedMotion.matches&&(!hit||t-hit.time>.16))hit={time:t,dir,first}
+        })
         updateEquations()
         const home=signatureScale()/S
         const baseline=(innerHeight*.44-Y)/S
@@ -214,10 +225,10 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
           c.restore()
         }
         c.save();c.globalAlpha=beam
-        line(-W*beam,rail,W*beam,rail,'#00ffff',Math.max(1.6,1/S))
+        line(center-(W+center)*beam,rail,center+(W+center)*beam,rail,'#00ffff',Math.max(1.6,1/S))
         c.restore()
         balls.forEach((b,i)=>{
-          const X=b.x+L*sin(b.a),y=rail+r+L*cos(b.a)
+          const pivot=center+b.x,X=pivot+L*sin(b.a),y=rail+L*cos(b.a)
           const pulse=hit?Math.max(0,1-abs((t-hit.time)*36-(i-hit.first)*hit.dir)/2.7):0
           const active=held===i||document.activeElement===pendulums.children[i]
           const u=clamp((intro-.13-i*.045)/1.04)
@@ -232,12 +243,13 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
               c.save()
               c.globalAlpha=active?.65:.28*abs(b.a)/maxAngle
               c.setLineDash([2/S,5/S])
-              c.beginPath();c.arc(b.x,rail+r,L,PI/2,PI/2-b.a,b.a>0)
+              c.beginPath();c.arc(pivot,rail,L,PI/2,PI/2-b.a,b.a>0)
               c.lineWidth=width;c.strokeStyle='#00ffff';c.stroke()
               c.restore()
             }
-            line(b.x,rail,mix(b.x,X,cord),mix(rail,y-r,cord),'#00ffff',width)
-            dot(b.x,rail,(4+pulse*2)*cord,tracked===i?'#ff00ff':'#00ffff')
+            const end=cord*(1-r/Math.max(abs(X-pivot),y-rail))
+            line(pivot,rail,mix(pivot,X,end),mix(rail,y,end),'#00ffff',width)
+            dot(pivot,rail,(4+pulse*2)*cord,tracked===i?'#ff00ff':'#00ffff')
           }
           const box=bounds[i],tile=tiles[i]
           const scale=mix(home,57/Math.max(box.w,box.h),travel)
@@ -716,9 +728,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       const N=gas.atoms.length
       bandLabel.toggleAttribute('data-active',selected>=0)
       bandLabel.textContent=selected<0?'Speed (m/s)':(selected*dv)+'–'+((selected+1)*dv)+' m/s · '+hist[selected]
-      let entropy=0
-      for(const count of cells)if(count)entropy-=count*Math.log(count/N)
-      $('#gas-entropy').value=Math.round(entropy)
+      $('#gas-entropy').value=Math.round(HeliumGas.occupancyEntropy(cells))
       // Sackur–Tetrode equilibrium estimate for a dilute monatomic ideal gas.
       // The model stores volume in nm³, so convert it to cubic metres.
       const planck=6.62607015e-34
@@ -1210,7 +1220,6 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
         if(signal)css.setProperty('--sent',axis.percent(observed.x)+'%')
         css.setProperty('--angle',(-135+270*command.beta)+'deg')
         css.setProperty('--position',axis.percent(state.x)+'%')
-        row.classList.toggle('contracted',state.gamma>1.9)
         css.setProperty('--length',1/state.gamma)
       })
     }
@@ -1248,7 +1257,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     ['Current','Magnetic field','#72eaff','Drag the probe or tap to move it.',field],
     ['Gas','Kinetic theory of gases','#00ffff','Drag to scatter the atoms. Tap to regroup.',gasScene],
     ['Cat','Tuxedo cat','#ffc58a','',cat],
-    ['Gravity','Black hole','#fdb687','Drag to tilt. Tap outside the ring to add matter.',gravity],
+    ['Gravity','Black hole','#fdb687','Drag to tilt. Tap outside the shadow to add matter.',gravity],
     ['Time','Time dilation','#b2c6ff','Set each speed as a percentage of light speed, then launch.',clocks]
   ]
   const tip=$('#gesture-tip')
@@ -1256,18 +1265,6 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
   canvas.addEventListener('pointerdown',dismissTip)
   probeControl.addEventListener('pointerdown',dismissTip)
   fieldControl.addEventListener('input',dismissTip)
-  let normalWidth,normalHeight
-  function sizeGravityCanvas(entering){
-    if(entering){
-      normalWidth=canvas.width;normalHeight=canvas.height
-      const d=Math.min(devicePixelRatio,2)
-      canvas.width=Math.round(innerWidth*d)
-      canvas.height=Math.round(innerHeight*d)
-    }else if(normalWidth){
-      canvas.width=normalWidth;canvas.height=normalHeight
-      normalWidth=normalHeight=0
-    }
-  }
   function resize(){
     requestDraw()
     const cols=Number(getComputedStyle(choices).getPropertyValue('--cols'))||6
@@ -1283,7 +1280,9 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
       lanes.style.height=Math.max(0,bottom-top)+'px'
     }
     Y=(top+bottom)/2
-    S=Math.min(innerWidth/956,Math.max(110,bottom-top)/(index===5 && innerHeight>innerWidth*1.25?885:500),1.62)
+    const available=index===0&&getComputedStyle(trackingPanel).position==='fixed'
+      ? trackingPanel.getBoundingClientRect().left-innerWidth*.02 : innerWidth
+    S=Math.min(available/956,Math.max(110,bottom-top)/(index===5 && innerHeight>innerWidth*1.25?885:500),1.62)
 
     halfStage=Math.max(1,(bottom-top)/(2*S))
     W=innerWidth/(2*S);H=Math.max(Y,innerHeight-Y)/S
@@ -1335,8 +1334,6 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     if(location.hash.startsWith('#experiment-')&&!entering){
       try{history.replaceState(history.state,'','#experiment-'+(i+1))}catch{}
     }
-    if(index===4)sizeGravityCanvas(false)
-    if(i===4)sizeGravityCanvas(true)
     if(i===5){c.save();c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);c.restore()}
     index=i;lab.dataset.scene=i;lanes.hidden=flight.hidden=i!==5
     pendulums.hidden=i!==0
@@ -1379,6 +1376,9 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     button.textContent=label
     button.setAttribute('aria-keyshortcuts',String(i+1))
     button.title=catalog[i][1]+' ('+(i+1)+')'
+    if(i===0)button.title+=' · Equal pendulums with ideal elastic impacts and weak damping'
+    if(i===3)button.title+=' · An animated illustration'
+    if(i===4)button.title+=' · Schwarzschild light paths with illustrative colours, infall and grid'
     button.onclick=()=>{if(i!==index)select(i)}
     choices.append(button)
   })
@@ -1397,7 +1397,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     c.save()
     c.setTransform(D*S,0,0,D*S,D*innerWidth*.5,D*Y)
     c.globalCompositeOperation='source-over'
-    c.fillStyle='#000';c.fillRect(-W,-H,W*3,H*2)
+    if(index!==4){c.fillStyle='#000';c.fillRect(-W,-H,W*3,H*2)}
     scene.draw(dt);c.restore()
     mouse.dx*=.72;mouse.dy*=.72
     if(!frozen)requestDraw()
@@ -1463,12 +1463,11 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
   return {
     start(number=0){active=true;lab.hidden=false;select(number,true);requestDraw()},
     stop(){
-      if(index===4)sizeGravityCanvas(false)
       scene.dispose?.()
       for(const saved of paused.values())saved.scene.dispose?.()
       paused.clear();active=false;cancelAnimationFrame(frame);frame=0;lab.hidden=true;mouse.down=false
       canvas.parentElement.querySelector('.scene-fade')?.remove()
     },
-    resize(){if(index===4)sizeGravityCanvas(true);resize();scene.resize?.()}
+    resize(){resize();scene.resize?.()}
   }
 }

@@ -1,8 +1,57 @@
+// Identical simple pendulums with a one-dimensional, elastic contact rule.
+// Exchanging complete trajectories keeps both the impulse and the remaining
+// fraction of the step after contact, even for a row of touching bobs.
+class CradleModel {
+  static mass=1
+  static gravity=9.81
+  static length=.981
+  static damping=.03
+  static step(balls,dt,held=-1,onImpact){
+    const n=Math.ceil(dt*320)
+    if(!n)return
+    const h=dt/n,drag=Math.exp(-.5*this.damping*h),kick=.5*h*this.gravity/this.length
+    for(let j=0;j<n;j++){
+      for(let i=0;i<balls.length;i++){
+        if(i===held)continue
+        const b=balls[i]
+        b.v=b.v*drag-kick*Math.sin(b.a)
+        b.a+=b.v*h
+        b.v=(b.v-kick*Math.sin(b.a))*drag
+      }
+      for(let pass=0;pass<balls.length;pass++){
+        let changed=false
+        for(let i=0;i<balls.length-1;i++){
+          const a=balls[i],b=balls[i+1]
+          if(a.a<=b.a)continue
+          changed=true
+          if(held===i){b.a=a.a;b.v=Math.abs(b.v)*.84}
+          else if(held===i+1){a.a=b.a;a.v=-Math.abs(a.v)*.84}
+          else {
+            if(onImpact&&a.v-b.v>.48)onImpact(i,a.v+b.v>0?1:-1)
+            const angle=a.a,velocity=a.v
+            a.a=b.a;a.v=b.v;b.a=angle;b.v=velocity
+          }
+        }
+        if(!changed)break
+      }
+    }
+  }
+}
+
 // Helium in a variable-volume chamber. Positions in nm, velocities in m/s.
 class HeliumGas {
   static k = 1.380649e-23
   static mass = 4.002602 * 1.6605390666e-27
   static diameter = .28  // effective hard-sphere diameter, in nm
+  static occupancyEntropy(counts) {
+    // ln(N! / product(n_i!)), in units of k_B, without a large-N approximation.
+    let n=0,entropy=0
+    for(const count of counts){
+      for(let j=1;j<=count;j++)entropy+=Math.log((n+j)/j)
+      n+=count
+    }
+    return entropy
+  }
   constructor(aspect) {
     this.atoms = []
     this.temperature = 300
@@ -38,6 +87,7 @@ class HeliumGas {
   get speeds() { return [Math.sqrt(2), Math.sqrt(8/Math.PI), Math.sqrt(3)].map(v => v*this.sigma) }
   set(count, temperature, place) {
     const normal = () => Math.sqrt(-2*Math.log(1-Math.random())) * Math.cos(Math.random()*2*Math.PI)
+    this.temperature = temperature
     const s = this.sigma
     while (this.atoms.length < count) {
       const a = {x:Math.random()*this.x, y:Math.random()*this.y, z:Math.random()*this.z,
@@ -46,7 +96,6 @@ class HeliumGas {
       this.atoms.push(a)
     }
     this.atoms.length = count
-    this.temperature = temperature
     // Couple to the heat bath only while setting N or T. Free flight is isolated.
     let sum = 0
     for (const a of this.atoms) sum += a.vx*a.vx + a.vy*a.vy + a.vz*a.vz
@@ -136,14 +185,18 @@ class SchwarzschildLens {
     const before = new Float64Array(this.steps+1).fill(.5)
     const filled = new Uint16Array(this.steps+1)
     let previous = 0
-    for (let b=.04; b<24; b+=Math.max(.00006,Math.min(.026,Math.abs(b-SchwarzschildLens.critical)*.018))) {
+    // Resolve both small impact parameters and the steep critical curve.
+    for (let b=.04; b<24; b+=Math.max(.00003,Math.min(.026,.012*b,Math.abs(b-SchwarzschildLens.critical)*.009))) {
       let u=0, v=1/b
       for (let j=1;j<=this.steps;j++) {
         if (u<.5 && u>=0) {
-          const mid = u+step*v/2
-          const vMid = v+step*accel(u)/2
-          u += step*vMid
-          v += step*accel(mid)
+          // Fourth-order steps avoid accumulating a phase shift on long rays.
+          const a1=accel(u),v2=v+step*a1/2
+          const a2=accel(u+step*v/2),v3=v+step*a2/2
+          const a3=accel(u+step*v2/2),v4=v+step*a3
+          const a4=accel(u+step*v3)
+          u+=step*(v+2*v2+2*v3+v4)/6
+          v+=step*(a1+2*a2+2*a3+a4)/6
         }
         let i = filled[j]
         while (i<=this.count && u<=1/(6+i/10)) {

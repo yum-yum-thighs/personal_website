@@ -219,9 +219,7 @@ body[data-state=lab] canvas:active {cursor:grabbing}
 .track b::before {content:"";position:absolute;top:0;bottom:0;
   width:max(1px,calc(100% * var(--length)));left:50%;transform:translateX(-50%);
   background:#090909;box-shadow:inset 0 0 0 1.5px magenta;box-sizing:border-box}
-.track b span {position:relative}
-.contracted .track b span {transform:translateX(calc(-.48 * var(--side)));font-size:.72em;
-  color:#ff69fc;text-shadow:1px 1px black,-1px -1px black}
+.track b span {position:relative;transform:scaleX(var(--length));transform-origin:center}
 @media(max-height:510px){
   #fleet:not([hidden]) {padding:22px 0 3px}
   .flight-head {top:0}
@@ -379,6 +377,46 @@ nav a:hover,nav a:focus-visible{box-shadow:0 0 18px #ff00ff33,inset 0 0 18px #ff
 #field-strength:active::-moz-range-thumb {background:magenta}
 #pendulums {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #pendulums button {padding:0}
+#cradle-tracking {
+  position:fixed;right:2vw;transform:translateY(-50%);width:clamp(220px,22vw,330px);
+  pointer-events:auto;background:black;border-block:1px solid #145253;
+  --track-height:clamp(24px,4vh,39px);--track-size:clamp(12px,1vw,15px)
+}
+#cradle-tracking .tracking-head,#lab #cradle-tracking .track-row {
+  display:grid;grid-template-columns:17% repeat(3,1fr);align-items:center;
+  width:100%;padding:0;text-align:center;color:#bdeff4
+}
+#cradle-tracking .tracking-head {padding-block:5px;font-size:16px}
+#cradle-tracking small {display:block;font:11px/1.2 monospace;white-space:nowrap}
+#cradle-tracking sub {line-height:0}
+#lab #track-auto {padding:0;font-size:15px;min-height:30px}
+#lab #cradle-tracking .track-row {
+  height:var(--track-height);border-top:1px solid #0a2929;
+  font:var(--track-size)/1 monospace;font-variant-numeric:tabular-nums
+}
+#cradle-tracking .track-row b {font:18px CMUNRM,serif;color:cyan}
+#lab #cradle-tracking .track-row:is(:hover,:focus-visible) {background:#002327}
+#lab #cradle-tracking .track-row[data-active] {background:#240c22;color:white}
+#cradle-tracking .track-row[data-active] b {color:#ff62ee}
+@media(max-width:739px) and (min-height:571px),(max-width:559px) {
+  #cradle-tracking {
+    position:static;transform:none;width:100%;grid-column:1/-1;display:grid;
+    grid-template-columns:54px repeat(7,minmax(0,1fr));border-top:0;
+    --track-size:clamp(9px,2.73vw,13px)
+  }
+  #cradle-tracking .tracking-head,#lab #cradle-tracking .track-row {
+    grid-template-columns:1fr;grid-template-rows:25px repeat(3,18px);height:auto;
+    padding:0;border:0
+  }
+  #cradle-tracking .tracking-head {font-size:13px}
+  #cradle-tracking .tracking-head small {display:inline;font-size:9px}
+  #lab #track-auto {min-height:24px;font-size:14px}
+}
+@media(max-height:570px) and (min-width:560px) {
+  #cradle-tracking {--track-height:clamp(14px,3.8vh,21px);--track-size:11px;width:201px}
+  #cradle-tracking .tracking-head {padding:0;font-size:13px}
+  #cradle-tracking .track-row b {font-size:14px}
+}
 #earth {min-width:12ch}
 #lab[data-scene="5"] #hint {font-size:clamp(14px,1.55vw,19px);min-height:1.3em}
 @media(max-width:560px) {
@@ -586,12 +624,12 @@ body[data-state="done"] #sound-controls:not([hidden]) {
   display:flex;align-items:center;gap:6px;z-index:5;white-space:nowrap
 }
 body:not([data-state="done"]) #sound-controls {display:none}
-#sound-controls button,#sound-controls a {
+#sound-controls button,#sound-controls span {
   font:normal 14px CMUNRM,serif;color:#8ec0c4;text-transform:none;letter-spacing:0;
   padding:0 5px;line-height:min(42px,9vh)
 }
-#sound-controls a {font-size:12px;text-decoration:underline;text-underline-offset:3px}
-#sound-controls button:hover,#sound-controls a:hover {color:cyan}
+#sound-controls span {font-size:12px}
+#sound-controls button:hover {color:cyan}
 #lab #lab-sound {margin-left:auto;min-width:44px;padding:6px;color:cyan}
 #lab #lab-sound svg {display:block;margin:auto}
 #lab #lab-sound:hover {color:magenta}

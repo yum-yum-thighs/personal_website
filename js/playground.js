@@ -24,8 +24,8 @@ function createPlayground(files,preview){
     b.r=Math.max(22,Math.min(77,scale*(.052+.008*Math.sqrt(m))))
     b.el.style.setProperty('--tile',2*b.r+'px')
     for(const el of [b.tile,b.el]){
-      el.querySelector('span').textContent=m+' m'
-      el.title=b.title+' · Mass '+m
+      el.querySelector('span').textContent=m+' m₀'
+      el.title=b.title+' · Mass '+m+' in reference units (m₀)'
     }
     invalidate()
   }
@@ -68,11 +68,16 @@ function createPlayground(files,preview){
     for(const o of others){o.vx-=shiftX;o.vy-=shiftY}
     b.vx=-dy*omega*(1-share);b.vy=dx*omega*(1-share)
   }
-  function place(b,x,y,vx=0,vy=0){
+  function setVelocity(system,b,gesture){
+    b.vx=b.vy=0
+    if(gesture&&!paused&&performance.now()-gesture.last<90&&Math.hypot(gesture.vx,gesture.vy)>.22*scale){
+      b.vx=gesture.vx;b.vy=gesture.vy
+    }else launch(system,b)
+  }
+  function place(b,x,y,gesture){
     remove(b)
     b.x=clamp(x,b.r,width-b.r);b.y=clamp(y,b.r,height-b.r-16)
-    b.vx=vx;b.vy=vy
-    launch(bodies,b)
+    setVelocity(bodies,b,gesture)
     bodies.push(b);objects.append(b.el);b.tile.classList.add('active');select(b)
   }
   function start(e,b,fromPool){
@@ -88,7 +93,8 @@ function createPlayground(files,preview){
     const d=drag,b=d.b,rect=space.getBoundingClientRect()
     const x=e.clientX-rect.left,y=e.clientY-rect.top
     if(!d.moved && Math.hypot(x-d.x,y-d.y)<5)return
-    if(!d.moved){
+    const first=!d.moved
+    if(first){
       if(d.fromPool&&e.pointerType==='touch'&&Math.abs(x-d.x)>Math.abs(y-d.y))return
       d.moved=true
       if(!d.active)objects.append(b.el)
@@ -96,12 +102,17 @@ function createPlayground(files,preview){
     }
     const dt=Math.max(.01,(e.timeStamp-d.last)/1000)
     const X=d.fromPool?x:d.ox+x-d.x,Y=d.fromPool?y:d.oy+y-d.y
-    d.vx=clamp((X-b.x)/dt,-scale,scale);d.vy=clamp((Y-b.y)/dt,-scale,scale)
+    d.vx=clamp((X-(first&&d.fromPool?d.x:b.x))/dt,-scale,scale)
+    d.vy=clamp((Y-(first&&d.fromPool?d.y:b.y))/dt,-scale,scale)
     d.last=e.timeStamp;b.x=X;b.y=Y;invalidate()
+    // A stationary hold changes the predicted launch from a flick to an orbit.
+    clearTimeout(d.preview)
+    d.preview=setTimeout(invalidate,95)
   }
   function finish(e){
     if(!drag||drag.id!==e.pointerId)return
     const d=drag,b=d.b
+    clearTimeout(d.preview)
     drag=null;b.el.classList.remove('dragging')
     if(!d.moved){resume();return}
     b.skip=true
@@ -109,10 +120,7 @@ function createPlayground(files,preview){
       b.x=d.ox;b.y=d.oy
       if(!d.active)b.el.remove()
     }else if(b.y>height)remove(b)
-    else{
-      const flick=e.timeStamp-d.last<80 && !paused
-      place(b,b.x,b.y,flick?d.vx:0,flick?d.vy:0)
-    }
+    else place(b,b.x,b.y,d)
     invalidate()
   }
   for(const [i,file] of files.entries()){
@@ -192,11 +200,11 @@ function createPlayground(files,preview){
     if(body.y<0||body.y>height||body.x<0||body.x>width)return
     const copy=({x,y,vx,vy,r,m})=>({x,y,vx,vy,r,m})
     const system=bodies.filter(o=>o!==body).map(copy)
-    if(!system.length)return
     const b=copy(body)
     b.x=clamp(b.x,b.r,width-b.r)
     b.y=clamp(b.y,b.r,height-b.r-16)
-    launch(system,b)
+    setVelocity(system,b,drag)
+    if(!system.length&&!b.vx&&!b.vy)return
     system.push(b)
     // Bound the work for very crowded scenes while retaining the same time step.
     const steps=Math.min(720,Math.floor(16000/system.length**2))

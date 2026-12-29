@@ -228,10 +228,18 @@
           if(!b.el.classList.contains('settled'))continue
           const begin=Math.max(0,(b.x-2*R-x)/vx)
           const until=Math.min(end,(b.x+2*R-x)/vx)
-          for(let t=begin;t<=until;t+=.02){
-            if(Math.hypot(x+t*vx-b.x,y+t*vy+g*t*t/2-b.y)<=2*R){
-              end=t;break
+          const touching=t=>(x+t*vx-b.x)**2+(y+t*vy+g*t*t/2-b.y)**2<=4*R*R
+          for(let t=begin;t<=until;t=Math.min(t+.02,until)){
+            if(touching(t)){
+              let lo=Math.max(begin,t-.02),hi=t
+              for(let j=0;j<14;j++){
+                const mid=(lo+hi)/2
+                if(touching(mid))hi=mid
+                else lo=mid
+              }
+              end=hi;break
             }
+            if(t===until)break
           }
         }
         const endX=x+end*vx,endY=y+end*vy+g*end*end/2
