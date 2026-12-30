@@ -5,8 +5,8 @@ const path = require('node:path')
 const vm = require('node:vm')
 const sources = ['relativity.js','filament.js','models.js'].map(f =>
   fs.readFileSync(path.join(__dirname,'..','js',f),'utf8'))
-const {Filament,outboundFlight,earthAxis,CradleModel,HeliumGas,SchwarzschildLens} = vm.runInNewContext(
-  sources.join('\n')+'\n;({Filament,outboundFlight,earthAxis,CradleModel,HeliumGas,SchwarzschildLens})')
+const {Filament,outboundFlight,earthAxis,CradleModel,HeliumGas,SchwarzschildLens,SchwarzschildSlice} = vm.runInNewContext(
+  sources.join('\n')+'\n;({Filament,outboundFlight,earthAxis,CradleModel,HeliumGas,SchwarzschildLens,SchwarzschildSlice})')
 function close(actual,expected,epsilon=1e-10) {
   assert.ok(Math.abs(actual-expected)<=epsilon,actual+' vs '+expected)
 }
@@ -129,3 +129,25 @@ for(const radius of [6,7.35,10,15.69,22]){
 }
 assert.ok(worst<.0002,'Lens relative error '+worst)
 console.log('Gravity: maximum sampled emission-radius error '+(100*worst).toFixed(4)+'%')
+
+// Flamm's paraboloid must preserve the Schwarzschild spatial metric.
+// Check against the closed form of the proper distance integral and a
+// numerical derivative of the embedding, including the horizon limit.
+const rs=SchwarzschildSlice.horizon(3*Math.sqrt(3))
+close(rs,2)
+close(SchwarzschildSlice.at(0,rs).r,rs)
+close(SchwarzschildSlice.at(0,rs).z,0)
+close(SchwarzschildSlice.at(17,0).r,17)
+close(SchwarzschildSlice.at(17,0).z,0)
+for(const ratio of [1.000001,1.1,1.5,2,3,4,10,100,10000]){
+  const r=rs*ratio
+  const s=Math.sqrt(r*(r-rs))+rs*Math.acosh(Math.sqrt(ratio))
+  const point=SchwarzschildSlice.at(s,rs)
+  close(point.r/r,1)
+  close(point.z,2*Math.sqrt(rs*(r-rs)),1e-9)
+  const h=s*1e-5
+  const lo=SchwarzschildSlice.at(s-h,rs),hi=SchwarzschildSlice.at(s+h,rs)
+  close(Math.hypot(hi.r-lo.r,hi.z-lo.z)/(2*h),1,1e-8)
+  close((hi.r-lo.r)/(2*h),Math.sqrt(1-rs/r),1e-8)
+}
+console.log('Gravity: spatial metric, horizon scale and flat limit passed')

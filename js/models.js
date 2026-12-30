@@ -169,6 +169,28 @@ class HeliumGas {
   }
 }
 
+// Equator at constant Schwarzschild time, r >= rs. The ring in the sky
+// is a critical impact parameter, not the radius of the horizon.
+class SchwarzschildSlice {
+  static horizon(shadowRadius) {
+    return shadowRadius * 2 / SchwarzschildLens.critical
+  }
+  // Invert proper radial distance s from the throat using u = sqrt(r/rs - 1).
+  // s/rs = u sqrt(1+u²) + asinh(u). This stays regular at the horizon.
+  static at(s,rs) {
+    if (rs===0) return {r:s,z:0}
+    const distance=s/rs
+    let u=Math.min(distance/2,Math.sqrt(distance))
+    for (let i=0;i<5;i++) {
+      const root=Math.sqrt(1+u*u)
+      const step=(u*root+Math.asinh(u)-distance)/(2*root)
+      u-=step
+      if (Math.abs(step)<1e-13*(1+u)) break
+    }
+    return {r:rs*(1+u*u),z:2*rs*u}
+  }
+}
+
 // Map disk points to the observer's sky for a Schwarzschild black hole.
 // u = GM/(rc²), b in GM/c². For a ray from infinity, u'' = 3u² - u,
 // u(0) = 0, u'(0) = 1/b. The secondary image winds the other way.

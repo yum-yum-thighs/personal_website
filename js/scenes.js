@@ -1378,7 +1378,7 @@ function createLetterScenes(canvas,c,letters,wire,exit,signatureTexture,openingT
     button.title=catalog[i][1]+' ('+(i+1)+')'
     if(i===0)button.title+=' · Equal pendulums with ideal elastic impacts and weak damping'
     if(i===3)button.title+=' · An animated illustration'
-    if(i===4)button.title+=' · Schwarzschild light paths with illustrative colours, infall and grid'
+    if(i===4)button.title+=' · Grid shows a spatial slice (Flamm’s paraboloid). Disk shows bent light. Colours and infall are illustrative.'
     button.onclick=()=>{if(i!==index)select(i)}
     choices.append(button)
   })

@@ -210,58 +210,62 @@ function createGravityScene({
     }
     c.restore()
   }
-  // A sparse 4-D reference lattice. The projected grid is illustrative,
-  // independent of the Schwarzschild light paths used for the disk.
-  function spacetime(radius,mass){
-    const base=Math.min(W*.157,halfStage*.235)
-    const ca=cos(yaw*.68),sa=sin(yaw*.68)
-    const cw=cos(.18+roll*.36),sw=sin(.18+roll*.36)
-    const cp=cos(pitch),sp=sin(pitch)
-    const bend=radius*radius*1.22
-    // Skip offscreen segments without losing curves that cross the viewport.
-    let prevX,prevY,prevMask
-    function project(x,y,z,w,first){
-      const v=x*cw-w*sw,u=x*sw+w*cw
-      const h=y*cp-z*sp,d=z*cp+y*sp
-      const scale=base/Math.max(.46,1+.078*d+.058*u)
-      const px=((v+.33*z)*ca-(h+.35*w)*sa)*scale
-      const py=((h+.35*w)*ca+(v+.33*z)*sa)*scale
-      const k=1+bend/(px*px+py*py+.4*bend+1)
-      const X=px*k,Y=py*k
-      const mask=(X<-W-2?1:X>W+2?2:0)|(Y<-halfStage-2?4:Y>halfStage+2?8:0)
-      if(!first&&!(mask&prevMask)){
-        if(prevMask)c.moveTo(prevX,prevY)
-        c.lineTo(X,Y)
-      }else if(first&&!mask)c.moveTo(X,Y)
-      prevMask=mask;prevX=X;prevY=Y
+  // Flamm's paraboloid. Outside a circle of radius rs on the reference
+  // grid, map each radial increment to the same proper distance. The embedding
+  // has its own orthographic view, separate from the lensed image of the disk.
+  const grid={rs:-1,spacing:0,reach:0,rows:[]}
+  function buildGrid(rs,spacing,reach){
+    // A camera drag only needs to project the existing surface again.
+    if(grid.rs===rs&&grid.spacing===spacing&&grid.reach>=reach)return
+    grid.rs=rs;grid.spacing=spacing;grid.reach=reach
+    for(let j=0;j<reach;j++){
+      const offset=(j+.5)*spacing
+      const row=(grid.rows[j]??=[])
+      row.length=0
+      // Stop each half-line at the horizon. Increase the sample spacing
+      // in the nearly flat outer region.
+      const start=Math.sqrt(Math.max(0,rs*rs-offset*offset))
+      for(let along=start;along<=(reach+1)*spacing;){
+        const rho=Math.sqrt(offset*offset+along*along)
+        const {r,z}=SchwarzschildSlice.at(Math.max(0,rho-rs),rs)
+        row.push(offset*r/rho,along*r/rho,z)
+        along+=Math.min(spacing*.8,rho*.12)
+      }
     }
-    const reach=Math.ceil(Math.max(W,halfStage)/base)+5
+  }
+  function spatialGrid(radius,mass){
+    const rs=SchwarzschildSlice.horizon(radius)
+    const tilt=.08+pitch,ct=cos(tilt),st=sin(tilt)
+    const cr=cos(roll),sr=sin(roll)
+    const extent=hypot(W,halfStage)
+    const spacing=Math.max(.5*size(),24/S,extent/30)
+    const reach=Math.ceil((extent+5*radius)/(spacing*ct))+1
+    buildGrid(rs,spacing,reach)
     c.save()
-    const samples=mass>0&&mass<1 ? 3 : 6
-    for(const [z,w,light] of [[2,1.6,.055],[2,0,.085],[0,0,.28]]){
-      c.beginPath()
-      for(let j=-reach;j<=reach;j++){
-        const offset=j+.5
-        for(let axis=0;axis<2;axis++){
-          for(let i=-reach*samples;i<=reach*samples;i++){
-            const k=i/samples
-            project(axis?k:offset,axis?offset:k,z,w,i===-reach*samples)
+    c.rotate(yaw)
+    c.lineWidth=1/S
+    c.strokeStyle='#00e6fa'
+    c.globalAlpha=.14+.18*mass
+    c.beginPath()
+    // Reflect each half-line across the axes. Leave the throat open.
+    for(let j=0;j<reach;j++){
+      const row=grid.rows[j]
+      for(let axis=0;axis<2;axis++)for(let side=-1;side<=1;side+=2){
+        for(let sign=-1;sign<=1;sign+=2){
+          for(let k=0;k<row.length;k+=3){
+            const a=side*row[k],b=sign*row[k+1]
+            const x=axis?b:a,y=axis?a:b
+            const X=x*cr-y*sr,Y=(x*sr+y*cr)*ct+(3*rs-row[k+2])*st
+            if(k===0)c.moveTo(X,Y)
+            else c.lineTo(X,Y)
           }
         }
       }
-      c.globalAlpha=light*(.56+.44*mass)
-      c.strokeStyle='#00e6fa';c.lineWidth=.86/S;c.stroke()
     }
-    for(const alongTime of [false,true]){
-      c.beginPath()
-      for(let x=-8.5;x<=8.5;x+=2)for(let y=-8.5;y<=8.5;y+=2){
-        for(let k=0;k<=8;k++)project(x,y,alongTime?2:k/4,alongTime?k/5:0,k===0)
-      }
-      c.strokeStyle=alongTime?'#f0f':'#00e6fa';c.lineWidth=.85/S
-      c.globalAlpha=.09+.075*mass;c.stroke()
-    }
+    c.stroke()
+    c.restore()
     // Fade the outer edges once instead of shading every line segment.
-    c.globalAlpha=1
+    c.save()
     const edge=halfStage*.46
     const fade=c.createLinearGradient(0,-halfStage,0,-halfStage+edge)
     fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000')
@@ -407,7 +411,7 @@ function createGravityScene({
       c.beginPath();c.rect(-W,-halfStage,W*2,2*halfStage);c.clip()
       if(!reuse){
         if(!stable)drawStars(radius,false)
-        spacetime(radius,mass)
+        spatialGrid(radius,mass)
         if(stable){
           if(radius>1)diskBase(radius)
           saveLayer()
