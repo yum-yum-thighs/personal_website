@@ -130,9 +130,11 @@ function createPlayground(files,preview){
     const img=new Image()
     img.loading='lazy';img.decoding='async'
     img.src=file.icon||file.thumbnail||file.poster||file.web;img.alt=title;img.draggable=false
-    if(file.type==='website'){
-      tile.classList.add('project')
-      tile.setAttribute('aria-label','Open '+title+' in a new tab')
+    if(file.type==='website')tile.classList.add('project')
+    if(file.url){
+      const platform=file.platform?' on '+file.platform:''
+      tile.setAttribute('aria-label','Open '+title+platform+' in a new tab')
+      tile.title=title+platform+' ↗'
     }
     tile.append(img,document.createElement('span'));pool.append(tile)
     const el=tile.cloneNode(true)

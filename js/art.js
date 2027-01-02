@@ -13,6 +13,20 @@
   }
   const sites=(window.artWebsites||[]).filter(site=>site.title && /^https?:\/\//i.test(site.url))
     .map(site=>({...site,type:'website'}))
+  // Keep external videos out of the local viewer's playback and download sequence.
+  const reel={
+    title:'Mother Mary · Video & editing',
+    url:'https://www.instagram.com/share/F4xAXCjIJ',
+    type:'video', category:'digital', platform:'Instagram',
+    poster:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+      <g fill="none" stroke-width="2.5" stroke-linejoin="round">
+        <rect x="55" y="25" width="50" height="50" rx="12" stroke="cyan"/>
+        <path d="M56 40h48M69 25l8 15m8-15 8 15" stroke="magenta"/>
+        <path d="M74 49v17l15-8.5z" stroke="white"/>
+      </g>
+    </svg>`)
+  }
+  const digitalWork=[reel,...files]
   const title = file => file.title || file.name.replace(/\.[^.]+$/,'').replace(/_?(\d+)$/,' $1')
   let category='all'
   function mode(orbit){
@@ -21,7 +35,7 @@
     gravity.hidden=!orbit
     if(orbit){
       get('tools').append(filters)
-      playground ||= createPlayground([...files,...sites],preview)
+      playground ||= createPlayground([...digitalWork,...sites],preview)
       playground.show()
     }else{
       formats.before(filters)
@@ -31,7 +45,7 @@
   get('gallery-mode').onclick=()=>{mode(false);get('orbit-mode').focus({preventScroll:true})}
   get('orbit-mode').onclick=()=>{mode(true);get('gallery-mode').focus()}
   function preview(file){
-    if(file.type==='website'){
+    if(file.url){
       window.open(file.url,'_blank','noopener,noreferrer')
       return
     }
@@ -154,12 +168,13 @@
   get('add-orbit').onclick=()=>{
     viewer.close()
     mode(true)
-    playground.add(current)
+    playground.add(digitalWork.indexOf(files[current]))
     get('gallery-mode').focus({preventScroll:true})
     window.scrollTo({top:0,behavior:'instant'})
   }
-  for(const [i,file] of files.entries()){
+  for(const file of digitalWork){
     const tile=document.createElement('button')
+    if(file.url)tile.setAttribute('aria-label','Open '+title(file)+' on '+file.platform+' in a new tab')
     tile.dataset.kind=file.type
     const aspect=file.width/file.height||1.6
     tile.style.setProperty('--aspect',aspect)
@@ -171,7 +186,7 @@
     const caption=document.createElement('span')
     caption.textContent=title(file)
     const label=document.createElement('small')
-    label.textContent=file.type==='video'?'▷ Film':file.width+' × '+file.height
+    label.textContent=file.platform?file.platform+' ↗':file.type==='video'?'▷ Film':file.width+' × '+file.height
     tile.append(image,caption,label)
     tile.onclick=()=>preview(file)
     get('grid').append(tile)
